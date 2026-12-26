@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jeli — Investigasi Multi-Agent AI Pra-Pembayaran</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --k: #0b1640;
+      --m: #56607e;
+      --blue: #1f3f9e;
+      --accent: #2f5be0;
+      --a: #b45309;
+      --g: #15803d;
+      color-scheme: light;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: linear-gradient(#a9c2fb, #e6eeff 420px, #f7f9ff 820px) no-repeat #f7f9ff;
+      color: var(--k);
+      font-family: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      cursor: default;
+    }
+
+    /* Canvas entrance + exit parallax */
+    canvas {
+      display: block;
+      opacity: 0;
+      transform: translateY(28px) scale(0.93);
+      transition:
+        opacity 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.08s,
+        transform 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.08s;
+      will-change: transform, opacity;
+    }
+    body.loaded canvas {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Hero Text di sisi kiri — Masked Reveal ala shanzhy/Awwwards */
+    .left-hero {
+      position: fixed;
+      left: 52px;
+      top: 50%;
+      transform: translateY(-50%);
+      max-width: 330px;
+      pointer-events: none;
+      z-index: 2;
+      transition: transform 0.6s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.45s ease;
+    }
+    .reveal-mask {
+      overflow: hidden;
+      padding-bottom: 4px;
+      margin-bottom: 14px;
+    }
+    .left-hero h1 {
+      font-family: 'Manrope', sans-serif;
+      font-weight: 800;
+      font-size: clamp(68px, 7.6vw, 112px);
+      line-height: 0.94;
+      letter-spacing: -0.04em;
+      color: var(--k);
+      transform: translateY(112%);
+      opacity: 0;
+      transition:
+        transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
+        opacity 0.7s ease 0.14s;
+      will-change: transform, opacity;
+    }
+    .left-hero p {
+      font-family: 'Manrope', sans-serif;
+      font-weight: 400;
+      font-size: 14px;
+      line-height: 1.64;
+      letter-spacing: -0.005em;
+      color: var(--m);
+      opacity: 0;
+      transform: translateY(24px);
+      transition:
+        opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.32s,
+        transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.32s;
+      will-change: transform, opacity;
+    }
+    body.loaded .left-hero h1 {
+      transform: translateY(0%);
+      opacity: 1;
+    }
+    body.loaded .left-hero p {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* CTA teks minimalis di sisi kanan dengan garis bawah draw-in */
+    .right-cta-wrap {
+      position: fixed;
+      right: 52px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 2;
+      overflow: hidden;
+      padding: 4px 0 8px;
+      transition: transform 0.6s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.45s ease;
+    }
+    .right-cta {
+      position: relative;
+      display: inline-block;
+      pointer-events: auto;
+      font-family: 'Manrope', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--k);
+      text-decoration: none;
+      cursor: pointer;
+      padding-bottom: 5px;
+      opacity: 0;
+      transform: translateY(115%);
+      transition:
+        color 0.25s ease,
+        opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.46s,
+        transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.46s;
+      will-change: transform, opacity;
+    }
+    .right-cta::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background: rgba(11, 22, 64, 0.32);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.62s, background-color 0.25s ease;
+    }
+    body.loaded .right-cta {
+      opacity: 1;
+      transform: translateY(0%);
+    }
+    body.loaded .right-cta::after {
+      transform: scaleX(1);
+    }
+    .right-cta:hover {
+      color: var(--blue);
+    }
+    .right-cta:hover::after {
+      background: var(--blue);
+    }
+
+    /* Curtain Wipe ke Atas (Babak 1: Menutup layar dengan tirai navy #0b1640 melengkung) */
+    .wipe-curtain {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 100vh;
+      z-index: 100;
+      background: var(--k);
+      transform: translateY(calc(100% + 80px));
+      pointer-events: none;
+      will-change: transform;
+      transition: transform 0.72s cubic-bezier(0.76, 0, 0.24, 1);
+    }
+    .wipe-curtain svg.wipe-wave {
+      position: absolute;
+      left: 0;
+      top: -68px;
+      width: 100%;
+      height: 70px;
+      display: block;
+      fill: var(--k);
+      transition: transform 0.72s cubic-bezier(0.76, 0, 0.24, 1);
+      transform-origin: bottom center;
+    }
+    body.wiping .wipe-curtain {
+      transform: translateY(0%);
+      pointer-events: auto;
+    }
+    body.wiping .wipe-curtain svg.wipe-wave {
+      transform: scaleY(0.05);
+    }
+    body.wiping canvas {
+      transform: translateY(-64px) scale(0.95);
+      opacity: 0.25;
+      transition: transform 0.65s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.5s ease;
+      transition-delay: 0s;
+    }
+    body.wiping .left-hero {
+      transform: translateY(calc(-50% - 54px));
+      opacity: 0;
+    }
+    body.wiping .right-cta-wrap {
+      transform: translateY(calc(-50% - 54px));
+      opacity: 0;
+    }
+
+    @media (max-width: 900px) {
+      .left-hero {
+        left: 28px;
+        top: 52px;
+        transform: none;
+        max-width: 280px;
+      }
+      .left-hero h1 { font-size: 56px; }
+      .left-hero p { font-size: 13px; }
+      .right-cta-wrap {
+        left: 28px;
+        right: auto;
+        top: auto;
+        bottom: 60px;
+        transform: none;
+      }
+      .right-cta { font-size: 14px; }
+      body.wiping .left-hero,
+      body.wiping .right-cta-wrap {
+        transform: translateY(-42px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div class="left-hero">
+    <div class="reveal-mask">
+      <h1>JELI</h1>
+    </div>
+    <p>Aplikasi Investigasi Berbasis <em>Multi-Agent AI</em> untuk Mendeteksi Potensi <em>Fraud</em> Pembayaran Sebelum Dana Dikirim</p>
+  </div>
+
+  <div class="right-cta-wrap">
+    <a href="./Jeli.html" class="right-cta" id="enterCta">Masuk ke Dashboard Demo &rarr;</a>
+  </div>
+
+  <div class="wipe-curtain" aria-hidden="true">
+    <svg class="wipe-wave" viewBox="0 0 1440 70" preserveAspectRatio="none">
+      <path d="M0,70 Q720,0 1440,70 L1440,70 L0,70 Z"></path>
+    </svg>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+
+    let w, h, cx, cy;
+    let sceneScale = 1;
+    let t = 0;
+
+    let mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+
+    const BASE_S = 114;
+    const BASE_SPHERE_R = 108;
+    const BASE_CORE_R = 54;
+    let S = BASE_S;
+    let SPHERE_R = BASE_SPHERE_R;
+    let CORE_R = BASE_CORE_R;
+    let MAX_Z = S * 1.732;
+
+    let cubeVerts = [];
+    const cubeEdges = [
+      [0,1],[1,2],[2,3],[3,0],
+      [4,5],[5,6],[6,7],[7,4],
+      [0,4],[1,5],[2,6],[3,7],
+    ];
+
+    const SHARED_SPEED = 0.008;
+    const baseTheta = 0.6;
+    const agentSeeds = [
+      { name: 'Investigator', color: '#1f3f9e', local: { x:  1, y:  1, z:  1 } },
+      { name: 'Challenger',   color: '#d92d20', local: { x:  1, y: -1, z: -1 } },
+      { name: 'Resolver',     color: '#b45309', local: { x: -1, y:  1, z: -1 } },
+      { name: 'Verifier',     color: '#15803d', local: { x: -1, y: -1, z:  1 } },
+    ];
+    let agents = [];
+
+    function rebuildGeometry() {
+      const minDim = Math.min(w, h);
+      sceneScale = w < 900
+        ? Math.max(0.56, Math.min(0.85, minDim / 640))
+        : Math.max(0.76, Math.min(1.12, minDim / 720));
+
+      S = BASE_S * sceneScale;
+      SPHERE_R = BASE_SPHERE_R * sceneScale;
+      CORE_R = BASE_CORE_R * sceneScale;
+      MAX_Z = S * 1.732;
+
+      cubeVerts = [
+        { x: -S, y: -S, z: -S }, { x:  S, y: -S, z: -S },
+        { x:  S, y:  S, z: -S }, { x: -S, y:  S, z: -S },
+        { x: -S, y: -S, z:  S }, { x:  S, y: -S, z:  S },
+        { x:  S, y:  S, z:  S }, { x: -S, y:  S, z:  S },
+      ];
+
+      agents = agentSeeds.map(a => {
+        const len = Math.hypot(a.local.x, a.local.y, a.local.z);
+        return {
+          ...a,
+          pos: {
+            x: (a.local.x / len) * SPHERE_R,
+            y: (a.local.y / len) * SPHERE_R,
+            z: (a.local.z / len) * SPHERE_R,
+          }
+        };
+      });
+    }
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cx = w / 2;
+      cy = w < 900 ? h * 0.54 : h / 2;
+      rebuildGeometry();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.tx = (e.clientX - cx) / Math.max(cx, 1);
+      mouse.ty = (e.clientY - cy) / Math.max(cy, 1);
+    });
+
+    const pulses = [];
+    let sphereAngle = 0;
+
+    function getCubeAngles() {
+      return {
+        rotX: 0.36 + Math.sin(t * 0.0021) * 0.24 + mouse.y * 0.55,
+        rotY: t * 0.0038 + mouse.x * 0.72,
+        rotZ: Math.cos(t * 0.0017) * 0.12 + (mouse.x * mouse.y) * 0.28,
+      };
+    }
+
+    function projectCube(v) {
+      const { rotX, rotY, rotZ } = getCubeAngles();
+      return applyRotationAndProject(v, rotX, rotY, rotZ);
+    }
+
+    function getAgentPos3D(agent, angleOffset = 0) {
+      const a = sphereAngle + angleOffset;
+      const cosA = Math.cos(a), sinA = Math.sin(a);
+      const x1 = agent.pos.x * cosA - agent.pos.z * sinA;
+      const z1 = agent.pos.z * cosA + agent.pos.x * sinA;
+      const y1 = agent.pos.y;
+
+      const tilt = a * 0.5 + baseTheta;
+      const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+      return {
+        x: x1,
+        y: y1 * cosT - z1 * sinT,
+        z: z1 * cosT + y1 * sinT
+      };
+    }
+
+    function projectAgent(v) {
+      const rotX = mouse.y * 0.55;
+      const rotY = mouse.x * 0.72;
+      const rotZ = (mouse.x * mouse.y) * 0.28;
+      return applyRotationAndProject(v, rotX, rotY, rotZ);
+    }
+
+    function applyRotationAndProject(v, rotX, rotY, rotZ) {
+      const cosZ = Math.cos(rotZ), sinZ = Math.sin(rotZ);
+      const x0 = v.x * cosZ - v.y * sinZ;
+      const y0 = v.y * cosZ + v.x * sinZ;
+
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const x1 = x0 * cosY - v.z * sinY;
+      const z1 = v.z * cosY + x0 * sinY;
+
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+      const y1 = y0 * cosX - z1 * sinX;
+      const z2 = z1 * cosX + y0 * sinX;
+
+      const fov = 620;
+      const scale = fov / (fov + z2);
+      return { x: cx + x1 * scale, y: cy + y1 * scale, z: z2, scale };
+    }
+
+    function drawInvisibleSphere() {
+      const rings = 3;
+      const segs = 64;
+      for (let r = 0; r < rings; r++) {
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const ang = (i / segs) * Math.PI * 2;
+          let v;
+          if (r === 0) v = { x: Math.cos(ang) * SPHERE_R, y: 0, z: Math.sin(ang) * SPHERE_R };
+          else if (r === 1) v = { x: Math.cos(ang) * SPHERE_R, y: Math.sin(ang) * SPHERE_R, z: 0 };
+          else v = { x: 0, y: Math.cos(ang) * SPHERE_R, z: Math.sin(ang) * SPHERE_R };
+
+          const p = projectCube(v);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.strokeStyle = 'rgba(31, 63, 158, 0.06)';
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
+    }
+
+    function zToFactor(z) {
+      const normalized = 1 - (z + MAX_Z) / (2 * MAX_Z);
+      return Math.max(0, Math.min(1, normalized));
+    }
+
+    function drawCubeEdges(projVerts, layer) {
+      const isFront = layer === 'front';
+
+      cubeEdges.forEach(([i, j]) => {
+        const a = projVerts[i];
+        const b = projVerts[j];
+        const avgZ = (a.z + b.z) * 0.5;
+        if (isFront ? avgZ > 0 : avgZ <= 0) return;
+
+        const f = zToFactor(avgZ);
+        const alpha = 0.14 + f * 0.16;
+        const lineWidth = 0.95 + f * 0.3;
+
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = `rgba(11, 22, 64, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+      });
+
+      projVerts.forEach(p => {
+        if (isFront ? p.z > 0 : p.z <= 0) return;
+
+        const f = zToFactor(p.z);
+        const alpha = 0.24 + f * 0.26;
+        const radius = 1.3 + f * 0.65;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(31, 63, 158, ${alpha.toFixed(3)})`;
+        ctx.fill();
+      });
+    }
+
+    function drawLiquidCore() {
+      const baseR = CORE_R;
+      const pts = 110;
+      const wobble = 3.8 * sceneScale;
+      const spd = 0.022;
+
+      const haloR = 175 * sceneScale;
+      const halo = ctx.createRadialGradient(cx, cy, 12 * sceneScale, cx, cy, haloR);
+      halo.addColorStop(0, 'rgba(47, 91, 224, 0.15)');
+      halo.addColorStop(1, 'rgba(247, 249, 255, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      for (let i = 0; i <= pts; i++) {
+        const ang = (i / pts) * Math.PI * 2;
+        const r = baseR
+          + Math.sin(ang * 3 + t * spd) * wobble
+          + Math.cos(ang * 5 - t * spd * 0.8) * (wobble * 0.5)
+          + Math.sin(ang * 2 + t * spd * 0.5) * (wobble * 0.35);
+        const x = cx + Math.cos(ang) * r;
+        const y = cy + Math.sin(ang) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+
+      const bg = ctx.createRadialGradient(cx - 14 * sceneScale, cy - 18 * sceneScale, 6 * sceneScale, cx, cy, baseR + 14 * sceneScale);
+      bg.addColorStop(0, 'rgba(255, 255, 255, 0.88)');
+      bg.addColorStop(0.55, 'rgba(169, 194, 251, 0.42)');
+      bg.addColorStop(1, 'rgba(47, 91, 224, 0.24)');
+      ctx.fillStyle = bg;
+      ctx.fill();
+
+      const rim = ctx.createLinearGradient(cx - baseR, cy - baseR, cx + baseR, cy + baseR);
+      rim.addColorStop(0, 'rgba(31, 63, 158, 0.65)');
+      rim.addColorStop(0.5, 'rgba(255, 255, 255, 0.78)');
+      rim.addColorStop(1, 'rgba(47, 91, 224, 0.62)');
+      ctx.strokeStyle = rim;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const coreX = cx + Math.sin(t * 0.025) * 3 * sceneScale;
+      const coreY = cy + Math.cos(t * 0.021) * 2 * sceneScale;
+      const coreR = 5.5 * sceneScale;
+
+      const cg = ctx.createRadialGradient(coreX, coreY, 1, coreX, coreY, coreR * 4.2);
+      cg.addColorStop(0, 'rgba(47, 91, 224, 0.55)');
+      cg.addColorStop(1, 'rgba(47, 91, 224, 0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, coreR * 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#1f3f9e';
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, coreR * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(coreX, coreY);
+      ctx.rotate(t * 0.01);
+      ctx.strokeStyle = 'rgba(11, 22, 64, 0.25)';
+      ctx.lineWidth = 0.85;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, coreR * 2.2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      return { coreX, coreY };
+    }
+
+    function drawAgentTrail(agent) {
+      const steps = 16;
+      const stepAng = 0.032;
+      const color = agent.color;
+      for (let i = 0; i < steps; i++) {
+        const a = projectAgent(getAgentPos3D(agent, -i * stepAng));
+        const b = projectAgent(getAgentPos3D(agent, -(i + 1) * stepAng));
+        const alpha = (1 - i / steps) * 0.34;
+
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = color + Math.round(alpha * 255).toString(16).padStart(2, '0');
+        ctx.lineWidth = 1.6 * (1 - i / steps) + 0.3;
+        ctx.stroke();
+      }
+    }
+
+    function drawNode({ agent, p2 }) {
+      drawAgentTrail(agent);
+
+      const r = 4.6 * p2.scale * Math.max(0.85, sceneScale);
+      const color = agent.color;
+
+      const g = ctx.createRadialGradient(p2.x, p2.y, 0, p2.x, p2.y, r * 4.2);
+      g.addColorStop(0, color + '44');
+      g.addColorStop(1, color + '00');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p2.x, p2.y, r * 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(p2.x, p2.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+
+      const fontSize = Math.round(10.5 * Math.max(p2.scale, 0.85));
+      ctx.font = `600 ${fontSize}px 'IBM Plex Mono', monospace`;
+      ctx.fillStyle = `rgba(11, 22, 64, ${Math.min(0.86, p2.scale * 0.72)})`;
+      ctx.fillText(agent.name.toUpperCase(), p2.x + r + 8, p2.y + 3);
+    }
+
+    function loop() {
+      t++;
+      sphereAngle += SHARED_SPEED;
+
+      mouse.x += (mouse.tx - mouse.x) * 0.06;
+      mouse.y += (mouse.ty - mouse.y) * 0.06;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const projVerts = cubeVerts.map(v => projectCube(v));
+
+      const projected = agents.map((a) => {
+        const p3 = getAgentPos3D(a);
+        const p2 = projectAgent(p3);
+        return { agent: a, p2, z: p2.z };
+      });
+
+      drawCubeEdges(projVerts, 'back');
+      drawInvisibleSphere();
+      projected.filter(n => n.z > 0).forEach(drawNode);
+
+      const { coreX, coreY } = drawLiquidCore();
+
+      projected.forEach(({ p2 }) => {
+        ctx.beginPath();
+        ctx.moveTo(p2.x, p2.y);
+        ctx.lineTo(coreX, coreY);
+        ctx.strokeStyle = 'rgba(11, 22, 64, 0.11)';
+        ctx.lineWidth = 0.75;
+        ctx.stroke();
+      });
+
+      if (Math.random() < 0.028) {
+        const idx = Math.floor(Math.random() * agents.length);
+        pulses.push({
+          from: idx,
+          progress: 0,
+          speed: 0.016,
+          color: agents[idx].color
+        });
+      }
+      for (let i = pulses.length - 1; i >= 0; i--) {
+        const pl = pulses[i];
+        pl.progress += pl.speed;
+        if (pl.progress >= 1) { pulses.splice(i, 1); continue; }
+        const start = projected[pl.from].p2;
+        const px = start.x + (coreX - start.x) * pl.progress;
+        const py = start.y + (coreY - start.y) * pl.progress;
+
+        ctx.beginPath();
+        ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = pl.color;
+        ctx.shadowColor = pl.color;
+        ctx.shadowBlur = 8;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      drawCubeEdges(projVerts, 'front');
+      projected.filter(n => n.z <= 0).forEach(drawNode);
+
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+
+    // Paksa browser flush layout awal agar animasi reveal selalu berjalan mulus
+    function triggerEntrance() {
+      document.body.classList.remove('wiping');
+      void document.body.offsetWidth;
+      setTimeout(() => {
+        document.body.classList.add('loaded');
+      }, 45);
+    }
+    triggerEntrance();
+
+    // Transisi Curtain Wipe ke atas menuju Jeli.html#wipe (2-stage curtain)
+    const enterCta = document.getElementById('enterCta');
+    enterCta.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (document.body.classList.contains('wiping')) return;
+      document.body.classList.add('wiping');
+      setTimeout(() => {
+        window.location.href = './Jeli.html#wipe';
+      }, 730);
+    });
+
+    // Reset jika kembali via tombol Back browser
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) {
+        document.body.classList.remove('loaded', 'wiping');
+        triggerEntrance();
+      }
+    });
+  </script>
+</body>
+</html>
