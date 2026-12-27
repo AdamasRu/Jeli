@@ -10,14 +10,15 @@
   <style>
     :root {
       --k: #0b1640;
-      --m: #56607e;
+      --m: #535e7c;
       --blue: #1f3f9e;
       --accent: #2f5be0;
-      --a: #b45309;
-      --g: #15803d;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-wipe: cubic-bezier(0.76, 0, 0.24, 1);
       color-scheme: light;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    ::selection { background: #dbe6ff; color: var(--k); }
     body {
       background: linear-gradient(#a9c2fb, #e6eeff 420px, #f7f9ff 820px) no-repeat #f7f9ff;
       color: var(--k);
@@ -25,33 +26,32 @@
       overflow: hidden;
       height: 100vh;
       cursor: default;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Canvas entrance + exit parallax */
     canvas {
       display: block;
       opacity: 0;
-      transform: translateY(28px) scale(0.93);
+      transform: translateY(24px) scale(0.95);
       transition:
-        opacity 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.08s,
-        transform 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.08s;
-      will-change: transform, opacity;
+        opacity 0.9s var(--ease-out) 0.06s,
+        transform 1s var(--ease-out) 0.06s;
     }
     body.loaded canvas {
       opacity: 1;
       transform: translateY(0) scale(1);
     }
 
-    /* Hero Text di sisi kiri — Masked Reveal ala shanzhy/Awwwards */
+    /* Hero Text Kiri — Minimalis & Bersih seperti versi utama */
     .left-hero {
       position: fixed;
       left: 52px;
       top: 50%;
       transform: translateY(-50%);
-      max-width: 330px;
+      max-width: 336px;
       pointer-events: none;
       z-index: 2;
-      transition: transform 0.6s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.45s ease;
+      transition: transform 0.52s var(--ease-wipe), opacity 0.4s ease;
     }
     .reveal-mask {
       overflow: hidden;
@@ -59,32 +59,27 @@
       margin-bottom: 14px;
     }
     .left-hero h1 {
-      font-family: 'Manrope', sans-serif;
       font-weight: 800;
-      font-size: clamp(68px, 7.6vw, 112px);
+      font-size: clamp(68px, 7.5vw, 108px);
       line-height: 0.94;
       letter-spacing: -0.04em;
       color: var(--k);
-      transform: translateY(112%);
+      transform: translateY(110%);
       opacity: 0;
       transition:
-        transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
-        opacity 0.7s ease 0.14s;
-      will-change: transform, opacity;
+        transform 0.82s var(--ease-out) 0.12s,
+        opacity 0.65s ease 0.12s;
     }
     .left-hero p {
-      font-family: 'Manrope', sans-serif;
       font-weight: 400;
       font-size: 14px;
       line-height: 1.64;
-      letter-spacing: -0.005em;
       color: var(--m);
       opacity: 0;
-      transform: translateY(24px);
+      transform: translateY(18px);
       transition:
-        opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.32s,
-        transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.32s;
-      will-change: transform, opacity;
+        opacity 0.75s var(--ease-out) 0.26s,
+        transform 0.75s var(--ease-out) 0.26s;
     }
     body.loaded .left-hero h1 {
       transform: translateY(0%);
@@ -95,7 +90,7 @@
       transform: translateY(0);
     }
 
-    /* CTA teks minimalis di sisi kanan dengan garis bawah draw-in */
+    /* CTA Kanan — Teks Minimalis dengan Garis Bawah Draw-In */
     .right-cta-wrap {
       position: fixed;
       right: 52px;
@@ -104,27 +99,30 @@
       z-index: 2;
       overflow: hidden;
       padding: 4px 0 8px;
-      transition: transform 0.6s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.45s ease;
+      transition: transform 0.52s var(--ease-wipe), opacity 0.4s ease;
     }
     .right-cta {
       position: relative;
       display: inline-block;
       pointer-events: auto;
-      font-family: 'Manrope', sans-serif;
       font-size: 15px;
       font-weight: 600;
-      letter-spacing: 0.01em;
+      letter-spacing: 0.005em;
       color: var(--k);
       text-decoration: none;
       cursor: pointer;
-      padding-bottom: 5px;
+      padding-bottom: 6px;
       opacity: 0;
-      transform: translateY(115%);
+      transform: translateY(110%);
       transition:
-        color 0.25s ease,
-        opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.46s,
-        transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.46s;
-      will-change: transform, opacity;
+        color 0.2s ease,
+        opacity 0.72s var(--ease-out) 0.38s,
+        transform 0.76s var(--ease-out) 0.38s;
+    }
+    .right-cta:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+      border-radius: 4px;
     }
     .right-cta::after {
       content: "";
@@ -132,11 +130,11 @@
       left: 0;
       right: 0;
       bottom: 0;
-      height: 1px;
-      background: rgba(11, 22, 64, 0.32);
+      height: 1.5px;
+      background: rgba(11, 22, 64, 0.34);
       transform: scaleX(0);
       transform-origin: left center;
-      transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.62s, background-color 0.25s ease;
+      transition: transform 0.68s var(--ease-out) 0.52s, background-color 0.2s ease;
     }
     body.loaded .right-cta {
       opacity: 1;
@@ -145,14 +143,16 @@
     body.loaded .right-cta::after {
       transform: scaleX(1);
     }
-    .right-cta:hover {
-      color: var(--blue);
-    }
-    .right-cta:hover::after {
-      background: var(--blue);
+    @media (hover: hover) and (pointer: fine) {
+      .right-cta:hover {
+        color: var(--blue);
+      }
+      .right-cta:hover::after {
+        background-color: var(--blue);
+      }
     }
 
-    /* Curtain Wipe ke Atas (Babak 1: Menutup layar dengan tirai navy #0b1640 melengkung) */
+    /* Curtain Wipe ke Atas menuju Beranda Jeli.html */
     .wipe-curtain {
       position: fixed;
       left: 0;
@@ -164,7 +164,7 @@
       transform: translateY(calc(100% + 80px));
       pointer-events: none;
       will-change: transform;
-      transition: transform 0.72s cubic-bezier(0.76, 0, 0.24, 1);
+      transition: transform 0.54s var(--ease-wipe);
     }
     .wipe-curtain svg.wipe-wave {
       position: absolute;
@@ -174,7 +174,7 @@
       height: 70px;
       display: block;
       fill: var(--k);
-      transition: transform 0.72s cubic-bezier(0.76, 0, 0.24, 1);
+      transition: transform 0.54s var(--ease-wipe);
       transform-origin: bottom center;
     }
     body.wiping .wipe-curtain {
@@ -185,40 +185,50 @@
       transform: scaleY(0.05);
     }
     body.wiping canvas {
-      transform: translateY(-64px) scale(0.95);
+      transform: translateY(-48px) scale(0.96);
       opacity: 0.25;
-      transition: transform 0.65s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.5s ease;
-      transition-delay: 0s;
+      transition: transform 0.5s var(--ease-wipe), opacity 0.42s ease;
     }
-    body.wiping .left-hero {
-      transform: translateY(calc(-50% - 54px));
-      opacity: 0;
-    }
+    body.wiping .left-hero,
     body.wiping .right-cta-wrap {
-      transform: translateY(calc(-50% - 54px));
+      transform: translateY(calc(-50% - 44px));
       opacity: 0;
     }
 
     @media (max-width: 900px) {
       .left-hero {
         left: 28px;
-        top: 52px;
+        top: 48px;
         transform: none;
-        max-width: 280px;
+        max-width: 290px;
       }
       .left-hero h1 { font-size: 56px; }
-      .left-hero p { font-size: 13px; }
+      .left-hero p { font-size: 13.5px; }
       .right-cta-wrap {
         left: 28px;
         right: auto;
         top: auto;
-        bottom: 60px;
+        bottom: 56px;
         transform: none;
       }
-      .right-cta { font-size: 14px; }
+      .right-cta { font-size: 14.5px; }
       body.wiping .left-hero,
       body.wiping .right-cta-wrap {
-        transform: translateY(-42px);
+        transform: translateY(-36px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      canvas,
+      .left-hero h1,
+      .left-hero p,
+      .right-cta {
+        transform: none !important;
+        transition: opacity 0.35s ease !important;
+      }
+      .right-cta::after {
+        transform: scaleX(1) !important;
+        transition: background-color 0.2s ease !important;
       }
     }
   </style>
@@ -230,11 +240,11 @@
     <div class="reveal-mask">
       <h1>JELI</h1>
     </div>
-    <p>Aplikasi Investigasi Berbasis <em>Multi-Agent AI</em> untuk Mendeteksi Potensi <em>Fraud</em> Pembayaran Sebelum Dana Dikirim</p>
+    <p>Aplikasi Investigasi Berbasis Multi-Agent AI untuk Mendeteksi Potensi Pengecualian Kontrol Pembayaran Sebelum Dana Dikirim</p>
   </div>
 
   <div class="right-cta-wrap">
-    <a href="./Jeli.html" class="right-cta" id="enterCta">Masuk ke Dashboard Demo &rarr;</a>
+    <a href="./Jeli.html#wipe" class="right-cta" id="enterCta">Masuk ke Aplikasi &rarr;</a>
   </div>
 
   <div class="wipe-curtain" aria-hidden="true">
@@ -246,10 +256,13 @@
   <script>
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let w, h, cx, cy;
     let sceneScale = 1;
     let t = 0;
+    let rafId = 0;
+    let isNavigating = false;
 
     let mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 
@@ -268,7 +281,7 @@
       [0,4],[1,5],[2,6],[3,7],
     ];
 
-    const SHARED_SPEED = 0.008;
+    const SHARED_SPEED = reduceMotion ? 0.002 : 0.008;
     const baseTheta = 0.6;
     const agentSeeds = [
       { name: 'Investigator', color: '#1f3f9e', local: { x:  1, y:  1, z:  1 } },
@@ -325,10 +338,12 @@
     window.addEventListener('resize', resize);
     resize();
 
-    window.addEventListener('mousemove', (e) => {
-      mouse.tx = (e.clientX - cx) / Math.max(cx, 1);
-      mouse.ty = (e.clientY - cy) / Math.max(cy, 1);
-    });
+    if (!reduceMotion) {
+      window.addEventListener('mousemove', (e) => {
+        mouse.tx = (e.clientX - cx) / Math.max(cx, 1);
+        mouse.ty = (e.clientY - cy) / Math.max(cy, 1);
+      }, { passive: true });
+    }
 
     const pulses = [];
     let sphereAngle = 0;
@@ -451,8 +466,8 @@
 
     function drawLiquidCore() {
       const baseR = CORE_R;
-      const pts = 110;
-      const wobble = 3.8 * sceneScale;
+      const pts = 96;
+      const wobble = (reduceMotion ? 1.2 : 3.8) * sceneScale;
       const spd = 0.022;
 
       const haloR = 175 * sceneScale;
@@ -525,7 +540,7 @@
     }
 
     function drawAgentTrail(agent) {
-      const steps = 16;
+      const steps = 14;
       const stepAng = 0.032;
       const color = agent.color;
       for (let i = 0; i < steps; i++) {
@@ -543,7 +558,7 @@
     }
 
     function drawNode({ agent, p2 }) {
-      drawAgentTrail(agent);
+      if (!reduceMotion) drawAgentTrail(agent);
 
       const r = 4.6 * p2.scale * Math.max(0.85, sceneScale);
       const color = agent.color;
@@ -568,6 +583,7 @@
     }
 
     function loop() {
+      if (document.hidden || isNavigating) return;
       t++;
       sphereAngle += SHARED_SPEED;
 
@@ -577,7 +593,6 @@
       ctx.clearRect(0, 0, w, h);
 
       const projVerts = cubeVerts.map(v => projectCube(v));
-
       const projected = agents.map((a) => {
         const p3 = getAgentPos3D(a);
         const p2 = projectAgent(p3);
@@ -599,7 +614,7 @@
         ctx.stroke();
       });
 
-      if (Math.random() < 0.028) {
+      if (!reduceMotion && Math.random() < 0.028) {
         const idx = Math.floor(Math.random() * agents.length);
         pulses.push({
           from: idx,
@@ -616,49 +631,59 @@
         const px = start.x + (coreX - start.x) * pl.progress;
         const py = start.y + (coreY - start.y) * pl.progress;
 
+        /* Halo komposit ringan tanpa ctx.shadowBlur (sesuai animation-performance) */
+        ctx.beginPath();
+        ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+        ctx.fillStyle = pl.color + '30';
+        ctx.fill();
         ctx.beginPath();
         ctx.arc(px, py, 2.3, 0, Math.PI * 2);
         ctx.fillStyle = pl.color;
-        ctx.shadowColor = pl.color;
-        ctx.shadowBlur = 8;
         ctx.fill();
-        ctx.shadowBlur = 0;
       }
 
       drawCubeEdges(projVerts, 'front');
       projected.filter(n => n.z <= 0).forEach(drawNode);
 
-      requestAnimationFrame(loop);
+      rafId = requestAnimationFrame(loop);
     }
 
-    loop();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !isNavigating) {
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(loop);
+      }
+    });
 
-    // Paksa browser flush layout awal agar animasi reveal selalu berjalan mulus
+    rafId = requestAnimationFrame(loop);
+
     function triggerEntrance() {
+      isNavigating = false;
       document.body.classList.remove('wiping');
       void document.body.offsetWidth;
       setTimeout(() => {
         document.body.classList.add('loaded');
-      }, 45);
+      }, 30);
     }
     triggerEntrance();
 
-    // Transisi Curtain Wipe ke atas menuju Jeli.html#wipe (2-stage curtain)
     const enterCta = document.getElementById('enterCta');
     enterCta.addEventListener('click', (e) => {
       e.preventDefault();
       if (document.body.classList.contains('wiping')) return;
+      isNavigating = true;
+      cancelAnimationFrame(rafId);
       document.body.classList.add('wiping');
       setTimeout(() => {
         window.location.href = './Jeli.html#wipe';
-      }, 730);
+      }, 550);
     });
 
-    // Reset jika kembali via tombol Back browser
     window.addEventListener('pageshow', (e) => {
       if (e.persisted) {
         document.body.classList.remove('loaded', 'wiping');
         triggerEntrance();
+        rafId = requestAnimationFrame(loop);
       }
     });
   </script>

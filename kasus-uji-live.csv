@@ -1,0 +1,8 @@
+invoice_id,vendor_name,amount,po_id,po_amount,gr_id,gr_amount,bank_account,legacy_bank_account,bank_changed_days_ago,vendor_phone,vendor_registered_days,approver_id,approved_time,email_domain,official_domain,contract_id
+INV-9101,PT Samudra Pangan,46800000,PO-2026-5101,46800000,GR-2026-6101,29000000,Mandiri ****7719,Mandiri ****1022,4,+62-21-7788-9012,260,MGR-OPS-04,10:05,samudrapangan-c0.id,samudrapangan-co.id,
+INV-9102,CV Lestari Distribusi,48500000,PO-2026-5102,48500000,GR-2026-6102,31000000,Mandiri ****7719,BCA ****4491,4,021-7788-9012,18,MGR-OPS-04,10:24,lestaridistribusi.id,lestaridistribusi.id,
+INV-9103,UD Makmur Sentosa,47900000,PO-2026-5103,47900000,GR-2026-6103,47900000,Mandiri ****7719,BRI ****8821,4,+62-21-7788-3300,190,MGR-OPS-04,10:36,makmursentosa.id,makmursentosa.id,
+INV-9104,PT Mitra Kemasan Sejahtera,45500000,PO-2026-5201,45500000,GR-2026-6201,45500000,BCA ****7100,BCA ****7100,365,+62-21-5588-7100,740,MGR-LOG-02,09:00,mitrakemasan.co.id,mitrakemasan.co.id,KPR-2026-09
+INV-9105,PT Mitra Kemasan Sejahtera,47200000,PO-2026-5202,47200000,GR-2026-6202,47200000,BCA ****7100,BCA ****7100,365,+62-21-5588-7100,740,MGR-LOG-02,13:30,mitrakemasan.co.id,mitrakemasan.co.id,KPR-2026-09
+INV-9106,PT Transindo Armada,38000000,PO-2026-5301,38000000,GR-2026-6301,38000000,BCA ****2011,BCA ****2011,400,+62-21-5501-1001,500,MGR-PROC-01,11:10,transindo.co.id,transindo.co.id,
+INV-9107,PT Sinar Ban Nusantara,35000000,PO-2026-5302,35000000,GR-2026-6302,35000000,BRI ****7721,BRI ****7721,400,+62-21-5501-1003,500,MGR-PROC-02,14:20,sinarban.co.id,sinarban.co.id,
