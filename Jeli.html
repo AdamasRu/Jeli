@@ -2,6 +2,7 @@
 <script>if(location.hash==='#wipe')document.documentElement.classList.add('from-wipe');</script>
 <meta name="description" content="Jeli — Aplikasi Investigasi Berbasis Multi-Agent AI untuk Mendeteksi Potensi Pengecualian Kontrol Pembayaran Sebelum Dana Dikirim.">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <style>
 :root{--r:#d92d20;--a:#b45309;--g:#15803d;--l:#e3e9f8;--m:#56607e;--k:#0b1640;--blue:#1f3f9e;--sh:0 8px 32px #3456b81f;color-scheme:light}
 html{scrollbar-width:none;-ms-overflow-style:none}html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}html.from-wipe,html.from-wipe body{overflow:hidden}
@@ -230,6 +231,17 @@ h2{font-size:18px;margin-bottom:8px}
 .demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .demo-grid button{border-radius:10px;padding:7px 10px;font-size:12px;text-align:left;background:#f7f9ff}
 .demo-grid button:hover{background:#edf2ff;border-color:#c5d2f0}
+.auth-ok{background:#f2fbf6;border:1px solid #bfe6cf;color:var(--g);border-radius:12px;padding:10px 13px;font-size:12.5px;margin-bottom:14px}
+.auth-back{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;margin-bottom:14px;font-size:12.5px;font-weight:600;color:var(--m);cursor:pointer}
+.auth-back:hover{color:var(--k)}
+.field-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.field-head label{margin-bottom:0}
+.auth-link{border:0;background:none;padding:0;font-size:12px;font-weight:600;color:#2563eb;cursor:pointer}
+.auth-link:hover{text-decoration:underline}
+.auth-link:disabled{opacity:.45;cursor:not-allowed;text-decoration:none}
+.auth-otp{font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace!important;font-size:18px!important;font-weight:600!important;letter-spacing:.26em;text-align:center}
+.auth-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--l);font-size:12px;color:var(--m)}
+.auth-subnote{font-size:12px;color:var(--m);line-height:1.55;margin-top:10px;text-align:center}
 
 /* Gotics-Inspired Solid Blue & White Dashboard Shell */
 body.in-dash{background:#f5f8ff}
@@ -536,17 +548,39 @@ body.page-ready nav,body.page-ready main{opacity:1;transform:none}
 <main id="app"></main><div id="tour" hidden></div><div id="demoModal" class="demo-bg" hidden></div>
 <script>
 const $=s=>document.querySelector(s),rp=n=>'Rp'+n.toLocaleString('id-ID'),app=$('#app');
-const ROLES=['Staf AP','Finance Director','Staf Gudang','Auditor Internal'];
-const ROLE_CODES={'Staf AP':'AP_STAFF','Finance Director':'FINANCE_DIRECTOR','Staf Gudang':'WAREHOUSE_STAFF','Auditor Internal':'INTERNAL_AUDITOR'};
+const SUPABASE_URL='https://ekaojvtpcajdpcyvkxkx.supabase.co';
+const SUPABASE_KEY='sb_publishable_FW6x3l2RI_EPS_K8BYNXiQ_7d05xfxx';
+const sb=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 
-/* Penyimpanan Akun & Session Frontend (Backend disiapkan belakangan) */
+const ROLES=['Staf AP','Finance Director','Staf Gudang','Auditor Internal','Admin Perusahaan'];
+const ROLE_CODES={'Staf AP':'AP_STAFF','Finance Director':'FINANCE_DIRECTOR','Staf Gudang':'WAREHOUSE_STAFF','Auditor Internal':'INTERNAL_AUDITOR','Admin Perusahaan':'COMP_ADMIN'};
+const CODE_TO_ROLE={'AP_STAFF':'Staf AP','FINANCE_DIRECTOR':'Finance Director','WAREHOUSE_STAFF':'Staf Gudang','INTERNAL_AUDITOR':'Auditor Internal','COMP_ADMIN':'Admin Perusahaan'};
+
+/* 5 Akun Demo Resmi yang Sudah Terdaftar di Supabase Auth (sandi: jeli2026) */
 const DEFAULT_USERS=[
   {name:'Rina Kartika',email:'ap@nusantaralogistik.co.id',pass:'jeli2026',role:'Staf AP'},
   {name:'Hendra Wijaya',email:'director@nusantaralogistik.co.id',pass:'jeli2026',role:'Finance Director'},
   {name:'Dedi Pratama',email:'warehouse@nusantaralogistik.co.id',pass:'jeli2026',role:'Staf Gudang'},
-  {name:'Sari Kusuma',email:'audit@nusantaralogistik.co.id',pass:'jeli2026',role:'Auditor Internal'}
+  {name:'Sari Kusuma',email:'audit@nusantaralogistik.co.id',pass:'jeli2026',role:'Auditor Internal'},
+  {name:'Admin Nusantara',email:'admin@nusantaralogistik.co.id',pass:'jeli2026',role:'Admin Perusahaan'}
 ];
-let memUsers=[...DEFAULT_USERS],authUser=null,authMode='signin',authMsg='',authErr='',wantDash=false,navSec='home';
+let COMPANY_MEMBERS=[...DEFAULT_USERS],authUser=null,authBusy=false,authMode='signin',authMsg='',authErr='',authOk='',pendingEmail='',inRecoveryFlow=false,resendSec=0,resendTimer=null,wantDash=false,navSec='home',sbReady=false;
+function startResendCooldown(seconds=60){
+  if(resendTimer)clearInterval(resendTimer);
+  resendSec=seconds;
+  const syncBtn=()=>{
+    document.querySelectorAll('[data-resend]').forEach(btn=>{
+      btn.disabled=resendSec>0||authBusy;
+      btn.textContent=resendSec>0?`Kirim ulang (${resendSec}d)`:'Kirim ulang kode';
+    });
+  };
+  syncBtn();
+  resendTimer=setInterval(()=>{
+    resendSec=Math.max(0,resendSec-1);
+    syncBtn();
+    if(resendSec<=0){clearInterval(resendTimer);resendTimer=null}
+  },1000);
+}
 addEventListener('scroll',()=>{
   if(typeof v==='undefined'||v!=='home')return;
   let cur='home';
@@ -555,15 +589,17 @@ addEventListener('scroll',()=>{
 },{passive:true});
 
 function loadUsers(){
-  try{
-    const raw=localStorage.getItem('jeli_users_v1');
-    if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed)&&parsed.length)return parsed}
-  }catch(_){}
-  return[...memUsers];
+  return COMPANY_MEMBERS;
 }
-function saveUsers(list){
-  memUsers=list;
-  try{localStorage.setItem('jeli_users_v1',JSON.stringify(list))}catch(_){}
+function isQuickDemoFlag(){
+  try{return sessionStorage.getItem('jeli_quick_demo')==='1'}catch(_){return false}
+}
+function setQuickDemoFlag(on){
+  try{on?sessionStorage.setItem('jeli_quick_demo','1'):sessionStorage.removeItem('jeli_quick_demo')}catch(_){}
+}
+function saveSession(u){
+  authUser=u;
+  try{u?localStorage.setItem('jeli_session_v1',JSON.stringify(u)):localStorage.removeItem('jeli_session_v1')}catch(_){}
 }
 function loadSession(){
   try{
@@ -571,9 +607,23 @@ function loadSession(){
     if(raw)authUser=JSON.parse(raw);
   }catch(_){}
 }
-function saveSession(u){
-  authUser=u;
-  try{u?localStorage.setItem('jeli_session_v1',JSON.stringify(u)):localStorage.removeItem('jeli_session_v1')}catch(_){}
+
+/* Cek apakah akun asli pengguna adalah Admin Perusahaan (memiliki semua akses ke Dashboard) */
+function isBaseAdmin(){
+  if(!authUser)return false;
+  if(authUser.baseRoleCode==='COMP_ADMIN'||authUser.baseRole==='Admin Perusahaan')return true;
+  const r=typeof ROLE_DEFS!=='undefined'?ROLE_DEFS.find(x=>x.name===authUser.baseRole):null;
+  return !!(r&&r.perms&&r.perms.admin);
+}
+/* Dropdown Simulasi Jabatan HANYA muncul untuk Akun Demo Akses Cepat ATAU Akun Admin */
+function canSwitchRole(){
+  return !!(authUser&&(authUser.isDemo||isBaseAdmin()));
+}
+/* Admin pada jabatan aslinya dapat mengeksekusi seluruh langkah dashboard */
+function canRunGateRole(reqRole){
+  if(S.role===reqRole)return true;
+  if(isBaseAdmin()&&S.role===authUser.baseRole)return true;
+  return false;
 }
 
 let v='home',dashTab='queue',S,timer,sec=13338,vb,pos,hl=0,tour=-1;
@@ -763,6 +813,7 @@ function go(x){
     wantDash=true;
     authMode='signin';
     authErr='';
+    authOk='';
     authMsg='Silakan masuk atau daftar akun terlebih dahulu untuk mengakses fitur Dashboard Investigasi Jeli.';
     v='auth';
     draw();
@@ -773,6 +824,7 @@ function go(x){
     wantDash=false;
     authErr='';
     authMsg='';
+    authOk='';
   }
   v=x;
   draw();
@@ -981,6 +1033,100 @@ function pv(i){
    2. AUTH VIEW — Login / Sign In & Sign Up (Frontend Session)
    ========================================================= */
 function authView(){
+  const notices=`${authOk?`<div class="auth-ok">${esc(authOk)}</div>`:''}${authMsg?`<div class="auth-notice">${esc(authMsg)}</div>`:''}${authErr?`<div class="auth-err">${esc(authErr)}</div>`:''}`;
+  const resendLabel=resendSec>0?`Kirim ulang (${resendSec}d)`:'Kirim ulang kode';
+
+  if(authMode==='verify'){
+    app.innerHTML=`<div class="auth-wrap">
+      <div class="auth-card">
+        <button type="button" class="auth-back" data-auth-mode="signin">← Kembali ke Masuk</button>
+        <div style="text-align:center;margin-bottom:18px">
+          <h2 style="font-size:22px;margin-bottom:4px">Verifikasi Email Gmail</h2>
+          <p class="m" style="font-size:13px">Masukkan kode verifikasi yang dikirim ke Gmail Anda untuk mengaktifkan akun.</p>
+        </div>
+        ${notices}
+        <form id="authForm">
+          <div class="field">
+            <label for="fEmail">Email Perusahaan</label>
+            <input id="fEmail" name="email" type="email" value="${esc(pendingEmail)}" placeholder="nama@gmail.com" required>
+          </div>
+          <div class="field">
+            <label for="fToken">Kode Verifikasi</label>
+            <input id="fToken" name="token" class="auth-otp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="12" required>
+          </div>
+          <button type="submit" class="p" style="width:100%;padding:11px 16px;margin-top:4px" ${authBusy?'disabled':''}>${authBusy?'Memverifikasi ke Supabase...':'Verifikasi & Masuk Dashboard →'}</button>
+        </form>
+        <div class="auth-meta">
+          <span>Tidak menerima email?</span>
+          <button type="button" class="auth-link" data-resend="signup" ${resendSec>0||authBusy?'disabled':''}>${resendLabel}</button>
+        </div>
+      </div>
+    </div>`;
+    return;
+  }
+
+  if(authMode==='forgot'){
+    app.innerHTML=`<div class="auth-wrap">
+      <div class="auth-card">
+        <button type="button" class="auth-back" data-auth-mode="signin">← Kembali ke Masuk</button>
+        <div style="text-align:center;margin-bottom:18px">
+          <h2 style="font-size:22px;margin-bottom:4px">Reset Kata Sandi</h2>
+          <p class="m" style="font-size:13px">Masukkan email akun Anda. Kami akan mengirim kode reset kata sandi ke Gmail Anda.</p>
+        </div>
+        ${notices}
+        <form id="authForm">
+          <div class="field">
+            <label for="fEmail">Email Perusahaan</label>
+            <input id="fEmail" name="email" type="email" value="${esc(pendingEmail)}" placeholder="nama@gmail.com" required>
+          </div>
+          <button type="submit" class="p" style="width:100%;padding:11px 16px;margin-top:4px" ${authBusy?'disabled':''}>${authBusy?'Mengirim kode ke Gmail...':'Kirim Kode Reset →'}</button>
+        </form>
+        <div class="auth-meta">
+          <span>Sudah punya kode reset?</span>
+          <button type="button" class="auth-link" data-auth-mode="reset-otp">Masukkan kode reset</button>
+        </div>
+      </div>
+    </div>`;
+    return;
+  }
+
+  if(authMode==='reset-otp'){
+    app.innerHTML=`<div class="auth-wrap">
+      <div class="auth-card">
+        <button type="button" class="auth-back" data-auth-mode="signin">← Kembali ke Masuk</button>
+        <div style="text-align:center;margin-bottom:18px">
+          <h2 style="font-size:22px;margin-bottom:4px">Atur Kata Sandi Baru</h2>
+          <p class="m" style="font-size:13px">Masukkan kode reset dari Gmail beserta kata sandi baru Anda.</p>
+        </div>
+        ${notices}
+        <form id="authForm">
+          <div class="field">
+            <label for="fEmail">Email Perusahaan</label>
+            <input id="fEmail" name="email" type="email" value="${esc(pendingEmail)}" placeholder="nama@gmail.com" required>
+          </div>
+          <div class="field">
+            <label for="fToken">Kode Reset</label>
+            <input id="fToken" name="token" class="auth-otp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="12" required>
+          </div>
+          <div class="field">
+            <label for="fPass">Kata Sandi Baru</label>
+            <input id="fPass" name="pass" type="password" minlength="6" placeholder="Minimal 6 karakter" required>
+          </div>
+          <div class="field">
+            <label for="fPass2">Konfirmasi Kata Sandi Baru</label>
+            <input id="fPass2" name="pass2" type="password" minlength="6" placeholder="Ulangi kata sandi baru" required>
+          </div>
+          <button type="submit" class="p" style="width:100%;padding:11px 16px;margin-top:4px" ${authBusy?'disabled':''}>${authBusy?'Memperbarui kata sandi...':'Simpan Kata Sandi Baru →'}</button>
+        </form>
+        <div class="auth-meta">
+          <span>Belum menerima kode?</span>
+          <button type="button" class="auth-link" data-resend="recovery" ${resendSec>0||authBusy?'disabled':''}>${resendLabel}</button>
+        </div>
+      </div>
+    </div>`;
+    return;
+  }
+
   const isIn=authMode==='signin';
   app.innerHTML=`<div class="auth-wrap">
     <div class="auth-card">
@@ -994,8 +1140,7 @@ function authView(){
         <button type="button" class="${!isIn?'active':''}" data-auth-tab="signup">Daftar (Sign Up)</button>
       </div>
 
-      ${authMsg?`<div class="auth-notice">${esc(authMsg)}</div>`:''}
-      ${authErr?`<div class="auth-err">${esc(authErr)}</div>`:''}
+      ${notices}
 
       <form id="authForm">
         ${!isIn?`
@@ -1006,27 +1151,32 @@ function authView(){
         `:''}
         <div class="field">
           <label for="fEmail">Email Perusahaan</label>
-          <input id="fEmail" name="email" type="email" placeholder="nama@nusantaralogistik.co.id" required>
+          <input id="fEmail" name="email" type="email" value="${esc(pendingEmail)}" placeholder="nama@nusantaralogistik.co.id" required>
         </div>
         ${!isIn?`
           <div class="field">
-            <label for="fRole">Peran Organisasi (RBAC)</label>
-            <select id="fRole" name="role">
-              ${ROLES.map(r=>`<option value="${r}">${r} (${ROLE_CODES[r]})</option>`).join('')}
-            </select>
+            <label>Peran Awal Organisasi</label>
+            <input type="text" value="Staf AP (AP_STAFF) — dapat diubah oleh Admin Perusahaan" disabled style="opacity:.75;cursor:not-allowed">
           </div>
         `:''}
         <div class="field">
-          <label for="fPass">Kata Sandi</label>
-          <input id="fPass" name="pass" type="password" placeholder="Minimal 6 karakter" required>
+          ${isIn?`
+            <div class="field-head">
+              <label for="fPass">Kata Sandi</label>
+              <button type="button" class="auth-link" data-auth-mode="forgot">Lupa kata sandi?</button>
+            </div>
+          `:`<label for="fPass">Kata Sandi</label>`}
+          <input id="fPass" name="pass" type="password" ${!isIn?'minlength="6"':''} placeholder="Minimal 6 karakter" required>
         </div>
-        <button type="submit" class="p" style="width:100%;padding:11px 16px;margin-top:4px">${isIn?'Masuk & Buka Dashboard →':'Daftar & Buka Dashboard →'}</button>
+        <button type="submit" class="p" style="width:100%;padding:11px 16px;margin-top:4px" ${authBusy?'disabled':''}>${authBusy?'Memproses ke Supabase...':(isIn?'Masuk & Buka Dashboard →':'Daftar & Kirim Verifikasi →')}</button>
       </form>
 
+      ${isIn?`<div class="auth-subnote">Punya kode verifikasi email? <button type="button" class="auth-link" data-auth-mode="verify">Masukkan kode</button></div>`:''}
+
       <div class="demo-quick">
-        <small>Akses cepat akun demo (1-klik masuk sesuai peran):</small>
+        <small>Akses cepat akun demo Supabase (1-klik masuk + aktifkan simulasi peran):</small>
         <div class="demo-grid">
-          ${DEFAULT_USERS.map((u,idx)=>`<button type="button" data-quick-login="${idx}"><b>${esc(u.role)}</b><br><span class="m" style="font-size:11px">${esc(u.name)}</span></button>`).join('')}
+          ${DEFAULT_USERS.map((u,idx)=>`<button type="button" data-quick-login="${idx}" ${authBusy?'disabled':''}><b>${esc(u.role)}</b><br><span class="m" style="font-size:11px">${esc(u.name)}</span></button>`).join('')}
         </div>
       </div>
     </div>
@@ -1049,13 +1199,12 @@ const PERMS=[
 ];
 
 const ROLE_DEFS=[
-  {name:'Staf AP',limit:0,perms:{upload:1,escalate:1,investigate:1,approve:0,close:0,admin:0}},
-  {name:'Finance Director',limit:500000000,perms:{upload:0,escalate:1,investigate:1,approve:1,close:1,admin:0}},
-  {name:'Admin Perusahaan',limit:0,perms:{upload:0,escalate:0,investigate:0,approve:0,close:0,admin:1}},
-  {name:'Staf Gudang',limit:0,perms:{upload:0,escalate:1,investigate:0,approve:0,close:0,admin:0}},
-  {name:'Auditor Internal',limit:0,perms:{upload:0,escalate:1,investigate:1,approve:0,close:1,admin:0}}
+  {code:'AP_STAFF',name:'Staf AP',limit:0,isSystem:true,perms:{upload:1,escalate:1,investigate:1,approve:0,close:0,admin:0}},
+  {code:'FINANCE_DIRECTOR',name:'Finance Director',limit:500000000,isSystem:true,perms:{upload:0,escalate:1,investigate:1,approve:1,close:1,admin:0}},
+  {code:'COMP_ADMIN',name:'Admin Perusahaan',limit:0,isSystem:true,perms:{upload:1,escalate:1,investigate:1,approve:1,close:1,admin:1}},
+  {code:'WAREHOUSE_STAFF',name:'Staf Gudang',limit:0,isSystem:true,perms:{upload:0,escalate:1,investigate:0,approve:0,close:0,admin:0}},
+  {code:'INTERNAL_AUDITOR',name:'Auditor Internal',limit:0,isSystem:true,perms:{upload:0,escalate:1,investigate:1,approve:0,close:1,admin:0}}
 ];
-if(!ROLES.includes('Admin Perusahaan')){ROLES.push('Admin Perusahaan');ROLE_CODES['Admin Perusahaan']='COMP_ADMIN'}
 
 const POLICY={limit:50000000,splitPct:85,coolDays:14,velMin:45,newDays:30,tol:0,contractActive:true,runCode:'PR-2026-W52'};
 
@@ -1099,8 +1248,9 @@ const PLAIN_AG=[
 ];
 
 const hasPerm=k=>{
+  if(isBaseAdmin()&&S.role===authUser.baseRole)return true;
   const r=ROLE_DEFS.find(x=>x.name===S.role);
-  return r?!!r.perms[k]:false;
+  return r?!!(r.perms&&r.perms[k]):false;
 };
 
 function showDemoModal(){
@@ -1179,19 +1329,24 @@ function guideCardHtml(){
       <div class="guide-acts"><button class="ok-btn" data-close>✓ Selesaikan &amp; Kunci Kasus</button></div>
     </div>`;
   }
-  const needSwitch=S.role!==nxt[1];
+  const canAct=canRunGateRole(nxt[1]);
+  const allowSw=canSwitchRole();
   return `<div class="guide-card">
     <div class="guide-left">
       <span class="guide-step">${nxt[5]}</span>
       <div>
         <span class="guide-kicker">Langkah ${nxt[5]} dari 4 · Tindakan Manusia</span>
         <h3>${nxt[2]}</h3>
-        <p>${needSwitch?`Tugas ini wewenang <b>${nxt[1]}</b> (jabatan aktif: ${S.role}). Klik tombol di kanan untuk pindah jabatan.`:`${nxt[3]} Jabatan Anda sudah sesuai (${S.role}).`}</p>
+        <p>${!canAct
+          ?(allowSw
+            ?`Tugas ini wewenang <b>${nxt[1]}</b> (jabatan aktif: ${S.role}). Klik tombol di kanan untuk pindah jabatan.`
+            :`Tugas ini wewenang <b>${nxt[1]}</b> (akun Anda: <b>${S.role}</b>). Silakan masuk dengan akun <b>${nxt[1]}</b> atau hubungi Admin Perusahaan.`)
+          :`${nxt[3]} Jabatan Anda (${S.role}) berwenang menjalankan langkah ini.`}</p>
       </div>
     </div>
     <div class="guide-acts">
-      ${needSwitch
-        ?`<button class="p" data-switch-role="${nxt[1]}">Ganti ke ${nxt[1]} →</button>`
+      ${!canAct
+        ?(allowSw?`<button class="p" data-switch-role="${nxt[1]}">Ganti ke ${nxt[1]} →</button>`:`<button class="btn-soft" data-act="${nxt[0]}">🔒 Uji Akses (${S.role})</button>`)
         :`<button class="p" data-act="${nxt[0]}">✓ ${nxt[2]}</button>`}
     </div>
   </div>`;
@@ -1234,10 +1389,11 @@ function dashboardView(){
       <button class="sb-item" data-v="home">${ic('M15 18l-6-6 6-6')}Kembali ke Beranda</button>
 
       <div class="sb-foot">
+        ${canSwitchRole()?`
         <div class="sb-role">
-          <small>Simulasi Jabatan Aktif</small>
+          <small>${isBaseAdmin()&&!authUser?.isDemo?'Inspeksi Peran (Mode Admin)':'Simulasi Jabatan Aktif'}</small>
           <select id="role" aria-label="Pilih Jabatan">${ROLE_DEFS.map(r=>`<option value="${esc(r.name)}" ${r.name==S.role?'selected':''}>${esc(r.name)}</option>`).join('')}</select>
-        </div>
+        </div>`:''}
         <button class="btn-soft guide" style="width:100%" data-open-demo>▶ Panduan Demo</button>
       </div>
     </aside>
@@ -1377,7 +1533,7 @@ function uploadHtml(){
     </div>
     ${!canUp?`<div class="line" style="background:#eef4ff;border-color:#cfe0fc;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
       <span style="font-size:12.5px;color:#1d4ed8">Peran <b>${esc(S.role)}</b> belum memiliki izin mengunggah batch CSV.</span>
-      <button class="chip" data-switch-role="Staf AP">Beralih ke Staf AP →</button>
+      ${canSwitchRole()?`<button class="chip" data-switch-role="Staf AP">Beralih ke Staf AP →</button>`:''}
     </div>`:''}
     <div class="field"><label for="runCodeIn">Kode Payment Run</label><input id="runCodeIn" value="PR-2026-W53-CUSTOM"></div>
     <label class="dropzone" style="display:block;margin-bottom:14px">
@@ -1404,9 +1560,9 @@ function policyHtml(){
         <div class="field"><label>Toleransi Selisih Barang (Rp)</label><input id="pTol" type="number" value="${POLICY.tol}"></div>
       </div>
       <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
-        <button class="p" style="background:#2563eb;border-color:#2563eb" data-save-policy>Simpan &amp; Evaluasi Ulang Batch</button>
-        <button class="btn-soft" data-reset-policy>Reset Default</button>
-        ${!canAdm?`<button class="chip" data-switch-role="Admin Perusahaan">Ganti ke Admin Perusahaan →</button>`:''}
+        <button class="p" style="background:#2563eb;border-color:#2563eb" data-save-policy ${canAdm?'':'disabled'}>Simpan &amp; Evaluasi Ulang Batch</button>
+        <button class="btn-soft" data-reset-policy ${canAdm?'':'disabled'}>Reset Default</button>
+        ${!canAdm&&canSwitchRole()?`<button class="chip" data-switch-role="Admin Perusahaan">Ganti ke Admin Perusahaan →</button>`:''}
       </div>
     </div>
 
@@ -1428,46 +1584,52 @@ function policyHtml(){
 function rolesHtml(){
   const cur=ROLE_DEFS[roleSel]||ROLE_DEFS[0];
   const users=loadUsers();
+  const canAdm=hasPerm('admin');
   const cnt=r=>Object.values(r.perms).filter(Boolean).length;
   return `
     <div class="g-card" style="margin-bottom:20px">
       <div class="g-card-h">
-        <div><h3>Peran &amp; Izin Akses</h3><small>Atur peran perusahaan secara bebas. Akses tombol mengikuti izin yang dicentang.</small></div>
-        <span class="pill-st">${hasPerm('admin')?'Akses Pengaturan Aktif':'Mode Lihat (Ganti ke Admin untuk ubah)'}</span>
+        <div><h3>Peran &amp; Izin Akses</h3><small>Tersinkronisasi langsung dengan tabel <code>public.company_roles</code> di Supabase.</small></div>
+        <span class="pill-st">${canAdm?'Akses Admin Aktif':'Mode Lihat (Khusus Admin Perusahaan)'}</span>
       </div>
       <div class="rbac-grid">
         <div class="rbac-list">
           ${ROLE_DEFS.map((r,i)=>`<button class="${i===roleSel?'active':''}" data-sel-role="${i}"><span>${esc(r.name)}</span><small>${cnt(r)}/6</small></button>`).join('')}
-          <button class="btn-soft" style="justify-content:center;border-style:dashed;margin-top:4px" data-add-role>+ Tambah Peran</button>
+          ${canAdm?'<button class="btn-soft" style="justify-content:center;border-style:dashed;margin-top:4px" data-add-role>+ Tambah Peran</button>':''}
         </div>
         <div>
           <div class="form-grid">
-            <div class="field"><label>Nama Peran</label><input id="rName" value="${esc(cur.name)}"></div>
-            <div class="field"><label>Batas Persetujuan (Rp)</label><input id="rLimit" type="number" value="${cur.limit}"></div>
+            <div class="field"><label>Nama Peran</label><input id="rName" value="${esc(cur.name)}" ${!canAdm||cur.isSystem?'disabled':''}></div>
+            <div class="field"><label>Batas Persetujuan (Rp)</label><input id="rLimit" type="number" value="${cur.limit}" ${!canAdm?'disabled':''}></div>
           </div>
           <b style="display:block;font-size:12.5px;margin:6px 0 8px">Daftar Izin (${cnt(cur)}/6)</b>
           <div style="display:grid;gap:8px;margin-bottom:14px">
-            ${PERMS.map(([k,t,d])=>`<label class="perm-row"><input type="checkbox" data-perm="${k}" ${cur.perms[k]?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}
+            ${PERMS.map(([k,t,d])=>`<label class="perm-row"><input type="checkbox" data-perm="${k}" ${cur.perms[k]?'checked':''} ${!canAdm?'disabled':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}
           </div>
           <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap">
-            <button class="p" style="background:#2563eb;border-color:#2563eb" data-save-role>Simpan Perubahan</button>
-            ${ROLE_DEFS.length>2?'<button class="btn-soft" data-del-role>Hapus Peran</button>':''}
+            <button class="p" style="background:#2563eb;border-color:#2563eb" data-save-role ${!canAdm?'disabled':''}>Simpan Perubahan ke Supabase</button>
+            ${canAdm&&!cur.isSystem&&ROLE_DEFS.length>2?'<button class="btn-soft" data-del-role>Hapus Peran</button>':''}
           </div>
         </div>
       </div>
     </div>
 
     <div class="g-card">
-      <div class="g-card-h"><div><h3>Anggota Perusahaan</h3><small>Akun berlaku di PT Nusantara Logistik &amp; Distribusi (COMP-NLD-01).</small></div></div>
+      <div class="g-card-h"><div><h3>Anggota Perusahaan (Supabase Auth &amp; Profiles)</h3><small>Akun terdaftar di PT Nusantara Logistik &amp; Distribusi (COMP-NLD-01).</small></div></div>
       <div style="display:grid;gap:8px;margin-bottom:18px">
-        ${users.map(u=>`<div class="line" style="margin:0;box-shadow:none;border:1px solid #edf2fd"><span><b>${esc(u.name)}</b> <span class="m" style="font-size:12px">${esc(u.email)}</span></span><span class="pill-st">${esc(u.role)}</span></div>`).join('')}
+        ${users.map(u=>`<div class="line" style="margin:0;box-shadow:none;border:1px solid #edf2fd">
+          <span><b>${esc(u.name)}</b> <span class="m" style="font-size:12px">${esc(u.email)}</span></span>
+          ${canAdm&&u.id
+            ?`<select data-member-role="${esc(u.id)}" aria-label="Ubah peran ${esc(u.name)}" style="padding:5px 12px;font-size:12px;border-radius:99px">${ROLE_DEFS.map(r=>`<option value="${esc(r.code||ROLE_CODES[r.name]||r.name)}" ${r.name===u.role?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`
+            :`<span class="pill-st">${esc(u.role)}</span>`}
+        </div>`).join('')}
       </div>
-      <form id="addMemForm" class="form-grid" style="align-items:end">
+      ${canAdm?`<form id="addMemForm" class="form-grid" style="align-items:end">
         <div class="field" style="margin:0"><label>Email Anggota Baru</label><input name="email" type="email" placeholder="staf@nusantaralogistik.co.id" required></div>
         <div class="field" style="margin:0"><label>Kata Sandi</label><input name="pass" type="password" placeholder="Minimal 6 karakter" required></div>
         <div class="field" style="margin:0"><label>Peran</label><select name="role">${ROLE_DEFS.map(r=>`<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('')}</select></div>
-        <div><button type="submit" class="p" style="background:#2563eb;border-color:#2563eb">+ Tambah Anggota</button></div>
-      </form>
+        <div><button type="submit" class="p" style="background:#2563eb;border-color:#2563eb">+ Daftarkan Anggota</button></div>
+      </form>`:''}
     </div>`;
 }
 
@@ -1612,9 +1774,10 @@ function side(){
     </div>`;
   }else if(t=='Tindakan'){
     const nextIdx=PLAIN_T.findIndex(a=>!S.done[a[0]]);
+    const allowSw=canSwitchRole();
     h+=`<p class="m" style="font-size:12px">Selesaikan 4 langkah wajib berikut sesuai jabatannya. <b>AI tidak bisa mencairkan uang (Rp0).</b></p>`
       +PLAIN_T.map((a,idx)=>{
-        const done=!!S.done[a[0]],wait=a[4]&&!S.done[a[4]],wrong=S.role!=a[1],isCurr=idx===nextIdx;
+        const done=!!S.done[a[0]],wait=a[4]&&!S.done[a[4]],canAct=canRunGateRole(a[1]),isCurr=idx===nextIdx;
         if(done)return`<div class="act-card done"><div class="act-meta"><span class="act-step">✓ Langkah ${a[5]} Selesai</span><span class="act-role">${a[1]}</span></div><span class="act-title">${a[2]}</span></div>`;
         return`<div class="act-card${isCurr?' curr':''}">
           <div class="act-meta"><span class="act-step">Langkah ${a[5]}</span><span class="act-role">${a[1]}</span></div>
@@ -1622,7 +1785,9 @@ function side(){
           <span class="act-desc">${a[3]}</span>
           <div class="act-btns">
             ${wait?`<span class="m" style="font-size:11.5px">Selesaikan Langkah 1 terlebih dahulu</span>`
-              :wrong?`<button class="switch" data-switch-role="${a[1]}">Ganti ke ${a[1]} →</button><button data-act="${a[0]}" title="Uji keamanan: lihat penolakan jika jabatan tidak sesuai">🔒 Coba Klik</button>`
+              :!canAct?(allowSw
+                ?`<button class="switch" data-switch-role="${a[1]}">Ganti ke ${a[1]} →</button><button data-act="${a[0]}" title="Uji keamanan: lihat penolakan jika jabatan tidak sesuai">🔒 Coba Klik</button>`
+                :`<button data-act="${a[0]}" title="Jabatan Anda (${esc(S.role)}) tidak berwenang">🔒 Wewenang ${a[1]}</button>`)
               :`<button class="p" data-act="${a[0]}">✓ Jalankan Langkah ${a[5]}</button>`}
           </div>
         </div>`;
@@ -1661,21 +1826,223 @@ function side(){
   el.innerHTML=`${tabBar}<div class="side-body">${h}</div><div id="next">${nx}</div>`;
 }
 
+/* =========================================================
+   SUPABASE LIVE SYNC & PERSISTENCE HELPERS
+   ========================================================= */
+function mapAuthError(err){
+  const msg=String(err?.message||err||'Terjadi kesalahan autentikasi.');
+  if(/invalid login credentials/i.test(msg))return 'Email atau kata sandi salah. Periksa kembali atau gunakan tombol akses cepat akun demo.';
+  if(/email not confirmed/i.test(msg))return 'Email belum diverifikasi. Masukkan kode verifikasi yang dikirim ke Gmail Anda.';
+  if(/token has expired|otp_expired|invalid.*otp|expired or is invalid|access_denied/i.test(msg))return 'Kode verifikasi/reset salah atau sudah kedaluwarsa. Silakan kirim ulang kode baru.';
+  if(/only request this after|rate limit|too many requests/i.test(msg))return 'Tunggu sekitar 60 detik sebelum mengirim ulang kode.';
+  if(/new password should be different/i.test(msg))return 'Kata sandi baru harus berbeda dari kata sandi Anda sebelumnya.';
+  if(/auth session missing/i.test(msg))return 'Sesi pemulihan sudah kedaluwarsa. Silakan minta kode reset baru.';
+  if(/user already registered|already been registered/i.test(msg))return 'Email ini sudah terdaftar di Supabase. Silakan pindah ke tab Masuk (Sign In).';
+  if(/password should be at least/i.test(msg))return 'Kata sandi minimal 6 karakter.';
+  return msg;
+}
+
+async function persistIncidentToSupabase(){
+  if(!sb||!sbReady)return;
+  const st=S.closed?'CLOSED':S.done.hold?'REMEDIATION':S.stage>=3?'PENDING_APPROVAL':S.run?'INVESTIGATING':'OPEN';
+  const gatesPayload={hold:!!S.done.hold,call:!!S.done.call,gr:!!S.done.gr,terima:!!S.done.terima};
+  try{
+    await sb.from('incidents').update({
+      status:st,
+      gates_json:gatesPayload,
+      closure_hash_sha256:S.closed||null,
+      token_cost_idr:S.cost||0
+    }).eq('id','INC-2026-01');
+  }catch(_){}
+}
+
+async function persistTraceToSupabase(agentName,modelName,stepType,toolName,summary,payload={}){
+  if(!sb||!sbReady)return;
+  try{
+    await sb.from('agent_traces').insert({
+      incident_id:'INC-2026-01',
+      agent_name:agentName,
+      model_name:modelName,
+      step_type:stepType,
+      tool_name:toolName,
+      summary:summary,
+      payload_json:payload
+    });
+  }catch(_){}
+}
+
+async function persistAuditToSupabase(actionCode,actionLabel,status,notes){
+  if(!sb||!sbReady)return;
+  try{
+    await sb.from('actions_audit_log').insert({
+      incident_id:'INC-2026-01',
+      action_code:actionCode,
+      action_label:actionLabel,
+      status:status,
+      actor_user_id:authUser?.id||null,
+      actor_role:ROLE_CODES[S.role]||S.role,
+      notes:notes
+    });
+  }catch(_){}
+}
+
+async function resetSupabaseDemo(){
+  if(!sb||!sbReady)return;
+  try{
+    await Promise.all([
+      sb.from('incidents').update({
+        status:'OPEN',
+        gates_json:{hold:false,call:false,gr:false,terima:false},
+        closure_hash_sha256:null,
+        token_cost_idr:0
+      }).eq('id','INC-2026-01'),
+      sb.from('invoices').update({status:'PENDING'}).in('id',['INV-8801','INV-8802','INV-8803']),
+      sb.from('agent_traces').delete().eq('incident_id','INC-2026-01'),
+      sb.from('actions_audit_log').delete().eq('incident_id','INC-2026-01')
+    ]);
+  }catch(_){}
+}
+
+async function syncWorkspaceFromSupabase(sbUser,isDemo){
+  if(!sb||!sbUser)return false;
+  try{
+    const [rolesRes,profsRes,polRes,ctrRes,runRes,invRes,incRes,logRes]=await Promise.all([
+      sb.from('company_roles').select('*').order('created_at',{ascending:true}),
+      sb.from('profiles').select('id,full_name,email,company_id,role_code').order('created_at',{ascending:true}),
+      sb.from('company_policies').select('*').eq('company_id','COMP-NLD-01').maybeSingle(),
+      sb.from('contracts').select('*').eq('contract_code','KPR-2026-09').maybeSingle(),
+      sb.from('payment_runs').select('*').eq('id','PR-2026-W52').maybeSingle(),
+      sb.from('invoices').select('id,invoice_number,amount,bank_account_target,status,ui_category,approved_by,approved_at,incident_id,suppliers(name)').eq('payment_run_id','PR-2026-W52').order('id',{ascending:true}),
+      sb.from('incidents').select('*').eq('id','INC-2026-01').maybeSingle(),
+      sb.from('actions_audit_log').select('*').eq('incident_id','INC-2026-01').order('created_at',{ascending:false}).limit(40)
+    ]);
+
+    if(rolesRes.data&&rolesRes.data.length){
+      ROLE_DEFS.length=0;
+      ROLES.length=0;
+      rolesRes.data.forEach(r=>{
+        ROLE_DEFS.push({
+          code:r.role_code,
+          name:r.role_name,
+          limit:Number(r.approval_limit)||0,
+          isSystem:!!r.is_system,
+          perms:r.perms||{upload:0,escalate:0,investigate:0,approve:0,close:0,admin:0}
+        });
+        ROLES.push(r.role_name);
+        ROLE_CODES[r.role_name]=r.role_code;
+        CODE_TO_ROLE[r.role_code]=r.role_name;
+      });
+    }
+
+    if(profsRes.data&&profsRes.data.length){
+      COMPANY_MEMBERS=profsRes.data.map(p=>({
+        id:p.id,
+        name:p.full_name,
+        email:p.email,
+        roleCode:p.role_code,
+        role:CODE_TO_ROLE[p.role_code]||p.role_code
+      }));
+    }
+
+    const myProf=(profsRes.data||[]).find(p=>p.id===sbUser.id);
+    const baseRoleCode=myProf?.role_code||'AP_STAFF';
+    const baseRoleName=CODE_TO_ROLE[baseRoleCode]||'Staf AP';
+    const fullName=myProf?.full_name||sbUser.user_metadata?.full_name||sbUser.email.split('@')[0];
+
+    saveSession({
+      id:sbUser.id,
+      name:fullName,
+      email:sbUser.email,
+      role:baseRoleName,
+      baseRole:baseRoleName,
+      baseRoleCode:baseRoleCode,
+      isDemo:!!isDemo
+    });
+    S.role=baseRoleName;
+
+    if(polRes.data){
+      POLICY.limit=Number(polRes.data.approval_limit)||50000000;
+      POLICY.splitPct=Number(polRes.data.split_pct)||85;
+      POLICY.coolDays=Number(polRes.data.cool_days)||14;
+      POLICY.velMin=Number(polRes.data.vel_min)||45;
+      POLICY.newDays=Number(polRes.data.new_supplier_days)||30;
+      POLICY.tol=Number(polRes.data.shortfall_tolerance)||0;
+    }
+    if(ctrRes.data){
+      POLICY.contractActive=ctrRes.data.status==='ACTIVE';
+    }
+    if(runRes.data){
+      POLICY.runCode=runRes.data.id||'PR-2026-W52';
+    }
+
+    if(invRes.data&&invRes.data.length){
+      INV_LIST=invRes.data.map(r=>{
+        const hhmm=r.approved_at?new Date(r.approved_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'10:15';
+        return {
+          id:r.invoice_number||r.id,
+          vendor:r.suppliers?.name||'Pemasok',
+          bank:r.bank_account_target,
+          app:`${r.approved_by} · ${hhmm}`,
+          amt:Number(r.amount)||0,
+          st:r.ui_category||'ok',
+          inc:r.incident_id||''
+        };
+      });
+    }
+
+    if(incRes.data){
+      const inc=incRes.data;
+      const g=inc.gates_json||{};
+      S.done={};
+      if(g.hold)S.done.hold=1;
+      if(g.call)S.done.call=1;
+      if(g.gr)S.done.gr=1;
+      if(g.terima)S.done.terima=1;
+      S.closed=inc.closure_hash_sha256||'';
+      S.cost=Number(inc.token_cost_idr)||0;
+      if(inc.status==='PENDING_APPROVAL'||inc.status==='REMEDIATION'||inc.status==='CLOSED'){
+        S.stage=3;S.run=0;S.agent=-1;
+      }else{
+        S.stage=0;S.run=0;S.agent=-1;
+      }
+    }
+
+    if(logRes.data){
+      S.log=logRes.data.map(l=>[
+        new Date(l.created_at).toLocaleTimeString('id-ID'),
+        l.actor_role||'Sistem',
+        l.notes||l.action_label
+      ]);
+    }
+
+    sbReady=true;
+    return true;
+  }catch(err){
+    console.warn('Supabase sync warning:',err);
+    return false;
+  }
+}
+
 function advance(){
   S.stage++;
   const idx=S.stage-1;
   const traces=[
-    ['AI Pemeriksa','Menemukan 5 kejanggalan pada 3 tagihan dan memblokir email palsu dari sumberjaya-l0gistik.id.'],
-    ['AI Pembanding','Memeriksa database kontrak: tidak ditemukan kontrak resmi yang menjelaskan pemecahan tagihan.'],
-    ['AI Penasihat','Menghitung total risiko Rp145.000.000 dan selisih barang Rp62.000.000. Menunggu tindakan manusia.']
+    ['Investigator Agent','gemini-2.5-flash','OUTPUT','detect_entity_links + run_policy_checks','Menemukan 5 kejanggalan pada 3 tagihan dan memblokir email palsu dari sumberjaya-l0gistik.id.'],
+    ['Challenge Agent','claude-3-5-sonnet','OUTPUT','verify_framework_agreement','Memeriksa database kontrak: tidak ditemukan kontrak resmi yang menjelaskan pemecahan tagihan.'],
+    ['Resolution Agent','gemini-2.5-flash','OUTPUT','calculate_exposure','Menghitung total risiko Rp145.000.000 dan selisih barang Rp62.000.000. Menunggu tindakan manusia.']
   ];
-  if(traces[idx])log(traces[idx][0],traces[idx][1]);
+  if(traces[idx]){
+    const [ag,mod,st,tl,sum]=traces[idx];
+    log(PLAIN_AG[idx]?.[0]||ag,sum);
+    persistTraceToSupabase(ag,mod,st,tl,sum,{stage:S.stage});
+  }
   S.cost=(S.stage*230)+520;
   S.agent=S.stage<3?S.stage:-1;
   if(S.stage>=3){
     S.run=0;
     clearInterval(timer);
     S.tab='Tindakan';
+    persistIncidentToSupabase();
   }
   draw();
 }
@@ -1687,21 +2054,43 @@ function start(){
     S.run=1;
     S.agent=0;
     S.sel=null;
-    log('Investigator Agent','PLAN: Memulai investigasi INC-2026-01 (INV-8801, INV-8802, INV-8803) pada PR-2026-W52.');
+    const msg='PLAN: Memulai investigasi INC-2026-01 (INV-8801, INV-8802, INV-8803) pada PR-2026-W52.';
+    log('Investigator Agent',msg);
+    persistTraceToSupabase('Investigator Agent','gemini-2.5-flash','PLAN','query_payment_run',msg,{run:POLICY.runCode});
+    persistIncidentToSupabase();
     timer=setInterval(advance,3200);
   }
   go('dashboard');
 }
 
-function completeLogin(user){
-  saveSession({name:user.name,email:user.email,role:user.role});
-  S.role=user.role;
-  authErr='';
-  authMsg='';
-  v='dashboard';
-  dashTab='overview';
-  draw();
-  scrollTo(0,0);
+async function loginWithSupabase(email,pass,isDemo=false,fallbackUser=null){
+  authBusy=true;authErr='';authMsg='';authOk='';draw();
+  setQuickDemoFlag(isDemo);
+  if(sb){
+    const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
+    if(error){
+      authBusy=false;
+      setQuickDemoFlag(false);
+      if(/email not confirmed/i.test(error.message||''))pendingEmail=email;
+      authErr=mapAuthError(error);
+      draw();
+      return;
+    }
+    await syncWorkspaceFromSupabase(data.user,isDemo);
+    authBusy=false;
+    v='dashboard';
+    dashTab='overview';
+    draw();
+    scrollTo(0,0);
+    return;
+  }
+  authBusy=false;
+  if(fallbackUser){
+    const rc=ROLE_CODES[fallbackUser.role]||'AP_STAFF';
+    saveSession({name:fallbackUser.name,email:fallbackUser.email,role:fallbackUser.role,baseRole:fallbackUser.role,baseRoleCode:rc,isDemo});
+    S.role=fallbackUser.role;
+    v='dashboard';dashTab='overview';draw();scrollTo(0,0);
+  }
 }
 
 function dialog(title,body){
@@ -1739,53 +2128,163 @@ function showTour(){
   </div>`;
 }
 
-document.addEventListener('submit',e=>{
+document.addEventListener('submit',async e=>{
   if(e.target.id==='addMemForm'){
     e.preventDefault();
+    if(!hasPerm('admin')){dialog('Akses Ditolak','Hanya Admin Perusahaan yang dapat mendaftarkan anggota baru.');return}
     const fd=new FormData(e.target);
     const email=String(fd.get('email')||'').trim().toLowerCase();
     const pass=String(fd.get('pass')||'');
-    const role=String(fd.get('role')||'Staf AP');
+    const roleName=String(fd.get('role')||'Staf AP');
+    const roleCode=ROLE_CODES[roleName]||'AP_STAFF';
     if(pass.length<6){dialog('Kata Sandi Terlalu Pendek','Kata sandi anggota baru minimal 6 karakter.');return}
-    const users=loadUsers();
-    if(users.some(u=>u.email.toLowerCase()===email)){dialog('Email Sudah Terdaftar','Email ini sudah ada di daftar anggota perusahaan.');return}
-    users.push({name:email.split('@')[0].replace(/[._]/g,' '),email,pass,role});
-    saveUsers(users);
+    if(COMPANY_MEMBERS.some(u=>u.email.toLowerCase()===email)){dialog('Email Sudah Terdaftar','Email ini sudah ada di daftar anggota perusahaan.');return}
+    if(sb&&window.supabase){
+      const tmpSb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+      const {data,error}=await tmpSb.auth.signUp({email,password:pass,options:{data:{full_name:email.split('@')[0].replace(/[._]/g,' ')}}});
+      if(error){dialog('Gagal Menambah Anggota',esc(mapAuthError(error)));return}
+      if(data?.user?.id&&roleCode!=='AP_STAFF'){
+        await sb.from('profiles').update({role_code:roleCode}).eq('id',data.user.id);
+      }
+      const {data:profs}=await sb.from('profiles').select('id,full_name,email,company_id,role_code').order('created_at',{ascending:true});
+      if(profs)COMPANY_MEMBERS=profs.map(p=>({id:p.id,name:p.full_name,email:p.email,roleCode:p.role_code,role:CODE_TO_ROLE[p.role_code]||p.role_code}));
+      dialog('Anggota Ditambahkan',`Akun <b>${esc(email)}</b> telah didaftarkan di Supabase Auth dengan peran <b>${esc(roleName)}</b>.`);
+      draw();
+      return;
+    }
+    COMPANY_MEMBERS.push({name:email.split('@')[0].replace(/[._]/g,' '),email,role:roleName,roleCode});
     draw();
     return;
   }
   if(e.target.id!=='authForm')return;
   e.preventDefault();
+  if(authBusy)return;
   const fd=new FormData(e.target);
   const email=String(fd.get('email')||'').trim().toLowerCase();
   const pass=String(fd.get('pass')||'');
-  const users=loadUsers();
+  const pass2=String(fd.get('pass2')||'');
+  const token=String(fd.get('token')||'').replace(/\s+/g,'');
 
   if(authMode==='signin'){
-    const found=users.find(u=>u.email.toLowerCase()===email&&u.pass===pass);
-    if(!found){
-      authErr='Email atau kata sandi tidak cocok. Gunakan akun terdaftar, daftar baru, atau klik tombol akun demo di bawah.';
-      draw();
-      return;
-    }
-    completeLogin(found);
-  }else{
+    await loginWithSupabase(email,pass,false);
+    return;
+  }
+
+  if(!sb){
+    authErr='SDK Supabase tidak tersedia (periksa koneksi internet Anda).';
+    draw();
+    return;
+  }
+
+  if(authMode==='signup'){
     const name=String(fd.get('name')||'').trim();
-    const role=String(fd.get('role')||'Staf AP');
     if(pass.length<6){
       authErr='Kata sandi minimal 6 karakter.';
       draw();
       return;
     }
-    if(users.some(u=>u.email.toLowerCase()===email)){
-      authErr='Email ini sudah terdaftar. Silakan pindah ke tab Masuk (Sign In).';
+    authBusy=true;authErr='';authMsg='';authOk='';draw();
+    setQuickDemoFlag(false);
+    const {data,error}=await sb.auth.signUp({
+      email,
+      password:pass,
+      options:{
+        data:{full_name:name||email.split('@')[0]}
+      }
+    });
+    authBusy=false;
+    if(error){
+      authErr=mapAuthError(error);
       draw();
       return;
     }
-    const nu={name:name||email.split('@')[0],email,pass,role};
-    users.push(nu);
-    saveUsers(users);
-    completeLogin(nu);
+    if(data?.user?.identities&&data.user.identities.length===0){
+      authErr='Email ini sudah terdaftar di Supabase. Silakan pindah ke tab Masuk (Sign In).';
+      draw();
+      return;
+    }
+    if(data?.session&&data?.user){
+      await syncWorkspaceFromSupabase(data.user,false);
+      v='dashboard';dashTab='overview';draw();scrollTo(0,0);
+      return;
+    }
+    pendingEmail=email;
+    authMode='verify';
+    authOk='';
+    authMsg=`Kode verifikasi telah dikirim ke ${email}. Cek inbox/spam Gmail Anda lalu masukkan kodenya di bawah.`;
+    draw();
+    startResendCooldown(60);
+    return;
+  }
+
+  if(authMode==='verify'){
+    if(!email){authErr='Masukkan alamat email terlebih dahulu.';draw();return}
+    if(token.length<6){authErr='Kode verifikasi minimal 6 digit.';draw();return}
+    authBusy=true;authErr='';authMsg='';authOk='';draw();
+    setQuickDemoFlag(false);
+    let res=await sb.auth.verifyOtp({email,token,type:'signup'});
+    if(res.error&&!/rate limit|only request/i.test(res.error.message||'')){
+      res=await sb.auth.verifyOtp({email,token,type:'email'});
+    }
+    authBusy=false;
+    if(res.error){
+      authErr=mapAuthError(res.error);
+      draw();
+      return;
+    }
+    pendingEmail='';authMsg='';authOk='';authErr='';
+    await syncWorkspaceFromSupabase(res.data.user,false);
+    v='dashboard';dashTab='overview';draw();scrollTo(0,0);
+    dialog('Email Terverifikasi',`Email akun <b>${esc(email)}</b> berhasil diverifikasi. Selamat datang di Dashboard Jeli.`);
+    return;
+  }
+
+  if(authMode==='forgot'){
+    if(!email){authErr='Masukkan alamat email terlebih dahulu.';draw();return}
+    authBusy=true;authErr='';authMsg='';authOk='';draw();
+    const {error}=await sb.auth.resetPasswordForEmail(email);
+    authBusy=false;
+    if(error){
+      authErr=mapAuthError(error);
+      draw();
+      return;
+    }
+    pendingEmail=email;
+    authMode='reset-otp';
+    authOk='';
+    authMsg=`Kode reset telah dikirim ke ${email}. Cek inbox/spam Gmail Anda lalu masukkan kode beserta kata sandi baru di bawah.`;
+    draw();
+    startResendCooldown(60);
+    return;
+  }
+
+  if(authMode==='reset-otp'){
+    if(!email){authErr='Masukkan alamat email terlebih dahulu.';draw();return}
+    if(token.length<6){authErr='Kode reset minimal 6 digit.';draw();return}
+    if(pass.length<6){authErr='Kata sandi baru minimal 6 karakter.';draw();return}
+    if(pass!==pass2){authErr='Konfirmasi kata sandi tidak cocok.';draw();return}
+    authBusy=true;authErr='';authMsg='';authOk='';inRecoveryFlow=true;draw();
+    setQuickDemoFlag(false);
+    const {data,error}=await sb.auth.verifyOtp({email,token,type:'recovery'});
+    if(error){
+      authBusy=false;inRecoveryFlow=false;
+      authErr=mapAuthError(error);
+      draw();
+      return;
+    }
+    const {data:uData,error:uErr}=await sb.auth.updateUser({password:pass});
+    authBusy=false;
+    if(uErr){
+      inRecoveryFlow=false;
+      authErr=mapAuthError(uErr);
+      draw();
+      return;
+    }
+    inRecoveryFlow=false;pendingEmail='';authMsg='';authOk='';authErr='';
+    await syncWorkspaceFromSupabase(uData?.user||data.user,false);
+    v='dashboard';dashTab='overview';draw();scrollTo(0,0);
+    dialog('Kata Sandi Diperbarui',`Kata sandi baru untuk <b>${esc(email)}</b> telah disimpan dan Anda sudah masuk ke Dashboard Jeli.`);
+    return;
   }
 });
 
@@ -1803,16 +2302,48 @@ document.addEventListener('click',async e=>{
     const jump=()=>{navSec=d.sec;renderNav();const el=document.getElementById(d.sec);if(d.sec==='home'||!el)scrollTo({top:0,behavior:'smooth'});else scrollTo({top:el.getBoundingClientRect().top+scrollY-110,behavior:'smooth'})};
     if(v!=='home'){go('home');setTimeout(jump,60)}else jump();
   }
-  else if(d.authTab){authMode=d.authTab;authErr='';draw()}
+  else if(d.authTab){
+    const em=$('#fEmail')?.value?.trim().toLowerCase();
+    if(em)pendingEmail=em;
+    authMode=d.authTab;authErr='';authMsg='';authOk='';draw();
+  }
+  else if(d.authMode){
+    const em=$('#fEmail')?.value?.trim().toLowerCase();
+    if(em)pendingEmail=em;
+    authMode=d.authMode;authErr='';authMsg='';authOk='';draw();
+  }
+  else if(d.resend){
+    if(resendSec>0||authBusy)return;
+    const email=($('#fEmail')?.value?.trim().toLowerCase()||pendingEmail||'').trim();
+    if(!email){authErr='Masukkan alamat email terlebih dahulu.';draw();return}
+    pendingEmail=email;
+    authBusy=true;authErr='';authOk='';draw();
+    if(!sb){authBusy=false;authErr='SDK Supabase tidak tersedia.';draw();return}
+    const res=d.resend==='signup'
+      ?await sb.auth.resend({type:'signup',email})
+      :await sb.auth.resetPasswordForEmail(email);
+    authBusy=false;
+    if(res.error){
+      authErr=mapAuthError(res.error);
+      draw();
+      return;
+    }
+    authOk=`Kode baru telah dikirim ulang ke ${email}. Periksa inbox atau folder spam Gmail Anda.`;
+    draw();
+    startResendCooldown(60);
+  }
   else if(d.quickLogin!==undefined){
     const u=DEFAULT_USERS[+d.quickLogin];
-    if(u)completeLogin(u);
+    if(u&&!authBusy)await loginWithSupabase(u.email,u.pass,true,u);
   }
   else if('logout'in d){
     clearInterval(timer);
     S.run=0;
     demoSeen=false;
     demoOpen=false;
+    sbReady=false;
+    setQuickDemoFlag(false);
+    if(sb){try{await sb.auth.signOut()}catch(_){}}
     saveSession(null);
     v='home';
     draw();
@@ -1821,45 +2352,101 @@ document.addEventListener('click',async e=>{
   else if(d.dtab){dashTab=d.dtab;draw();scrollTo(0,0)}
   else if(d.invf){invFilter=d.invf;draw()}
   else if('exportCsv'in d){
-    if(!hasPerm('upload')){dialog('Akses Ekspor Terbatas',`Peran <b>${esc(S.role)}</b> belum memiliki izin <b>Unggah &amp; Ekspor Batch</b>. Beralih ke <b>Staf AP</b> atau atur izin di menu Peran &amp; Anggota.`);return}
+    if(!hasPerm('upload')){dialog('Akses Ekspor Terbatas',`Peran <b>${esc(S.role)}</b> belum memiliki izin <b>Unggah &amp; Ekspor Batch</b>.${canSwitchRole()?' Beralih ke <b>Staf AP</b> atau atur izin di menu Peran &amp; Anggota.':' Hubungi Staf AP atau Admin Perusahaan.'}`);return}
     const clean=INV_LIST.filter(r=>r.st!=='flag');
     const csv='invoice_id,vendor_name,bank_account,amount,status\n'+clean.map(r=>`${r.id},"${r.vendor}","${r.bank}",${r.amt},${r.st==='contract'?'CONTRACT_OK':'CLEAN'}`).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`${POLICY.runCode}-transfer-bersih.csv`;a.click();
   }
   else if('savePolicy'in d){
+    if(!hasPerm('admin')){dialog('Akses Ditolak (403)','Hanya Admin Perusahaan yang berwenang mengubah kebijakan deterministik.');return}
     POLICY.limit=+$('#pLimit').value||50000000;
     POLICY.splitPct=+$('#pSplit').value||85;
     POLICY.coolDays=+$('#pCool').value||14;
     POLICY.velMin=+$('#pVel').value||45;
     POLICY.newDays=+$('#pNew').value||30;
     POLICY.tol=+$('#pTol').value||0;
-    policyMsg='✓ Kebijakan perusahaan disimpan dan batch telah dievaluasi ulang.';
+    if(sb&&sbReady){
+      const {error}=await sb.from('company_policies').update({
+        approval_limit:POLICY.limit,
+        split_pct:POLICY.splitPct,
+        cool_days:POLICY.coolDays,
+        vel_min:POLICY.velMin,
+        new_supplier_days:POLICY.newDays,
+        shortfall_tolerance:POLICY.tol,
+        updated_at:new Date().toISOString()
+      }).eq('company_id','COMP-NLD-01');
+      policyMsg=error?`⚠ Gagal menyimpan ke Supabase: ${esc(error.message)}`:'✓ Kebijakan perusahaan disimpan ke Supabase dan batch telah dievaluasi ulang.';
+    }else{
+      policyMsg='✓ Kebijakan perusahaan disimpan dan batch telah dievaluasi ulang.';
+    }
     draw();
   }
   else if('resetPolicy'in d){
+    if(!hasPerm('admin')){dialog('Akses Ditolak (403)','Hanya Admin Perusahaan yang berwenang mereset kebijakan.');return}
     Object.assign(POLICY,{limit:50000000,splitPct:85,coolDays:14,velMin:45,newDays:30,tol:0});
-    policyMsg='✓ Kebijakan dikembalikan ke pengaturan default.';
+    if(sb&&sbReady){
+      await sb.from('company_policies').update({
+        approval_limit:50000000,split_pct:85,cool_days:14,vel_min:45,new_supplier_days:30,shortfall_tolerance:0,updated_at:new Date().toISOString()
+      }).eq('company_id','COMP-NLD-01');
+    }
+    policyMsg='✓ Kebijakan dikembalikan ke pengaturan default Supabase.';
     draw();
   }
-  else if('toggleContract'in d){POLICY.contractActive=!POLICY.contractActive;draw()}
+  else if('toggleContract'in d){
+    if(!hasPerm('admin')){dialog('Akses Ditolak (403)','Hanya Admin Perusahaan yang berwenang mengubah status kontrak payung.');return}
+    POLICY.contractActive=!POLICY.contractActive;
+    if(sb&&sbReady){
+      await sb.from('contracts').update({status:POLICY.contractActive?'ACTIVE':'EXPIRED'}).eq('contract_code','KPR-2026-09');
+    }
+    draw();
+  }
   else if(d.selRole!==undefined){roleSel=+d.selRole;draw()}
   else if('addRole'in d){
-    ROLE_DEFS.push({name:'Peran Baru '+(ROLE_DEFS.length+1),limit:0,perms:{upload:0,escalate:1,investigate:0,approve:0,close:0,admin:0}});
+    if(!hasPerm('admin')){dialog('Akses Ditolak (403)','Hanya Admin Perusahaan yang dapat menambah peran.');return}
+    const newCode='CUSTOM_ROLE_'+Date.now().toString(36).toUpperCase();
+    const newName='Peran Baru '+(ROLE_DEFS.length+1);
+    const newPerms={upload:0,escalate:1,investigate:0,approve:0,close:0,admin:0};
+    if(sb&&sbReady){
+      const {error}=await sb.from('company_roles').insert({
+        role_code:newCode,role_name:newName,company_id:'COMP-NLD-01',approval_limit:0,perms:newPerms,is_system:false
+      });
+      if(error){dialog('Gagal Menambah Peran',esc(error.message));return}
+    }
+    ROLE_DEFS.push({code:newCode,name:newName,limit:0,isSystem:false,perms:newPerms});
+    ROLES.push(newName);ROLE_CODES[newName]=newCode;CODE_TO_ROLE[newCode]=newName;
     roleSel=ROLE_DEFS.length-1;
     draw();
   }
   else if('saveRole'in d){
+    if(!hasPerm('admin')){dialog('Akses Ditolak (403)','Hanya Admin Perusahaan yang dapat mengubah izin peran.');return}
     const cur=ROLE_DEFS[roleSel];
     if(cur){
-      cur.name=($('#rName').value||cur.name).trim();
-      cur.limit=+$('#rLimit').value||0;
-      document.querySelectorAll('[data-perm]').forEach(cb=>cur.perms[cb.dataset.perm]=cb.checked?1:0);
-      dialog('Peran Disimpan',`Pengaturan izin untuk peran <b>${esc(cur.name)}</b> berhasil diperbarui.`);
+      const newName=cur.isSystem?cur.name:($('#rName').value||cur.name).trim();
+      const newLimit=+$('#rLimit').value||0;
+      const updatedPerms={...cur.perms};
+      document.querySelectorAll('[data-perm]').forEach(cb=>updatedPerms[cb.dataset.perm]=cb.checked?1:0);
+      if(sb&&sbReady){
+        const {error}=await sb.from('company_roles').update({
+          role_name:newName,approval_limit:newLimit,perms:updatedPerms
+        }).eq('role_code',cur.code);
+        if(error){dialog('Gagal Menyimpan ke Supabase',esc(error.message));return}
+      }
+      cur.name=newName;cur.limit=newLimit;cur.perms=updatedPerms;
+      ROLE_CODES[cur.name]=cur.code;CODE_TO_ROLE[cur.code]=cur.name;
+      dialog('Peran Disimpan di Supabase',`Pengaturan izin untuk peran <b>${esc(cur.name)}</b> berhasil disimpan ke database.`);
       draw();
     }
   }
   else if('delRole'in d){
-    if(ROLE_DEFS.length>2){ROLE_DEFS.splice(roleSel,1);roleSel=0;draw()}
+    if(!hasPerm('admin'))return;
+    const cur=ROLE_DEFS[roleSel];
+    if(cur&&!cur.isSystem&&ROLE_DEFS.length>2){
+      if(sb&&sbReady){
+        const {error}=await sb.from('company_roles').delete().eq('role_code',cur.code);
+        if(error){dialog('Gagal Menghapus Peran',esc(error.message));return}
+      }
+      ROLE_DEFS.splice(roleSel,1);roleSel=0;draw();
+    }
   }
   else if(d.sw){$('#stage').classList.toggle('on',d.sw=='1');document.querySelectorAll('[data-sw]').forEach(x=>x.setAttribute('aria-pressed',x==b))}
   else if('start'in d)start();
@@ -1868,7 +2455,7 @@ document.addEventListener('click',async e=>{
   else if(d.tab){S.tab=d.tab;S.sel=null;S.step=-1;if(S.viewMode==='graph')graph();side()}
   else if(d.vmode){S.viewMode=d.vmode;S.sel=null;S.step=-1;draw()}
   else if('clearSel'in d){S.sel=null;side()}
-  else if(d.switchRole){S.role=d.switchRole;S.tab='Tindakan';draw()}
+  else if(d.switchRole){if(!canSwitchRole())return;S.role=d.switchRole;S.tab='Tindakan';draw()}
   else if(d.src)dialog(src[d.src][0],src[d.src][1]());
   else if(d.n){S.sel=d.n;S.step=-1;side();graph()}
   else if(d.ag){
@@ -1883,24 +2470,34 @@ document.addEventListener('click',async e=>{
   else if('stop'in d){S.step=-1;graph();side()}
   else if(d.act){
     const a=PLAIN_T.find(x=>x[0]==d.act);
-    if(S.role!=a[1]){
-      log(`Keamanan (${S.role})`,`Ditolak saat mencoba "${a[2]}" — tugas ini khusus wewenang ${a[1]}.`);
-      dialog('Akses Ditolak — Jabatan Tidak Sesuai',
-        `Jabatan Anda saat ini adalah <b>${S.role}</b>.<br><br>Untuk keamanan perusahaan, tindakan <b>${a[2]}</b> hanya boleh dilakukan oleh <b>${a[1]}</b>.<br><br>Silakan klik tombol <b>"Ganti ke ${a[1]}"</b> untuk melanjutkan simulasi.`);
+    if(!canRunGateRole(a[1])){
+      const note=`403 Forbidden: Ditolak saat mencoba "${a[2]}" — tugas ini khusus wewenang ${a[1]}.`;
+      log(`Keamanan (${S.role})`,note);
+      persistAuditToSupabase('RBAC_403_'+a[0].toUpperCase(),a[2],'REJECTED',note);
+      dialog('403 Forbidden — Jabatan Tidak Sesuai',
+        `Jabatan Anda saat ini adalah <b>${esc(S.role)}</b>.<br><br>Untuk keamanan perusahaan, tindakan <b>${a[2]}</b> hanya boleh dilakukan oleh <b>${a[1]}</b> (atau <b>Admin Perusahaan</b>). Percobaan ini telah dicatat ke <code>actions_audit_log</code> di Supabase.${canSwitchRole()?`<br><br>Silakan klik tombol <b>"Ganti ke ${a[1]}"</b> untuk melanjutkan simulasi.`:''}`);
       side();
     }else if(a[4]&&!S.done[a[4]]){
       dialog('Selesaikan Langkah 1 Dulu','<b>Finance Director</b> harus menahan pembayaran 3 tagihan (Langkah 1) terlebih dahulu sebelum langkah ini bisa dijalankan.');
     }else{
       S.done[a[0]]=1;
-      log(S.role,`Selesai Langkah ${a[5]}: ${a[2]}.`);
+      const doneNote=`Selesai Langkah ${a[5]}: ${a[2]}.`;
+      log(S.role,doneNote);
+      if(a[0]==='hold'&&sb&&sbReady){
+        sb.from('invoices').update({status:'HELD'}).in('id',['INV-8801','INV-8802','INV-8803']).then(()=>{});
+      }
+      persistIncidentToSupabase();
+      persistAuditToSupabase(a[0].toUpperCase(),a[2],'COMPLETED',doneNote);
       draw();
     }
   }
   else if('close'in d){
     const missing=gates().filter(g=>!S.done[g[1]]).map(g=>g[0]);
     if(missing.length){
-      log('AI Pengunci',`Kasus belum bisa ditutup: masih ada ${missing.length} langkah wajib yang belum selesai.`);
-      dialog('Kasus Belum Bisa Ditutup',
+      const note=`400 Bad Request: Kasus belum bisa ditutup (${missing.length} langkah wajib belum selesai).`;
+      log('AI Pengunci',note);
+      persistAuditToSupabase('CLOSE_REJECTED','evaluate_closure_gates()','REJECTED',note);
+      dialog('400 Bad Request — Kasus Belum Bisa Ditutup',
         `Selesaikan dulu langkah wajib berikut sebelum kasus bisa ditutup:<ul style="margin:8px 0 0 18px">${missing.map(m=>`<li>${m}</li>`).join('')}</ul>`);
       side();
       return;
@@ -1908,17 +2505,24 @@ document.addEventListener('click',async e=>{
     S.agent=3;draw();
     const payload=JSON.stringify({incident:'INC-2026-01',run:'PR-2026-W52',exposure:145000000,shortfall:62000000,gates:S.done,log:S.log});
     const hash=await sha256Hex(payload);
-    setTimeout(()=>{
+    setTimeout(async()=>{
       S.agent=-1;
       S.closed=hash;
       S.cost+=180;
-      log('Verification Agent',`4/4 Closure Gates PASS. Kasus resmi CLOSED dengan segel SHA-256: ${hash.slice(0,18)}...`);
+      const msg=`4/4 Closure Gates PASS. Kasus resmi CLOSED dengan segel SHA-256: ${hash.slice(0,18)}...`;
+      log('Verification Agent',msg);
+      await Promise.all([
+        persistIncidentToSupabase(),
+        persistTraceToSupabase('Verification Agent','gemini-2.5-flash','OUTPUT','evaluate_closure_gates',msg,{closure_hash_sha256:hash}),
+        persistAuditToSupabase('CLOSE_CASE','Penutupan Kasus + Segel SHA-256','COMPLETED',msg)
+      ]);
       draw();
     },900);
   }
   else if('reset'in d){
     reset();
     tour=99;
+    await resetSupabaseDemo();
     draw();
   }
   else if('openDemo'in d){demoOpen=true;showDemoModal();showTour()}
@@ -1944,10 +2548,30 @@ document.addEventListener('click',async e=>{
 
 document.addEventListener('change',async e=>{
   if(e.target.id=='role'||e.target.id=='navRole'){
+    if(!canSwitchRole())return;
     S.role=e.target.value;
     if(v=='dashboard'&&dashTab=='case'&&S.stage>=3)S.tab='Tindakan';
     S.step=-1;
     draw();
+  }
+  if(e.target.dataset.memberRole){
+    if(!hasPerm('admin'))return;
+    const uid=e.target.dataset.memberRole;
+    const newCode=e.target.value;
+    if(sb&&sbReady){
+      const {error}=await sb.from('profiles').update({role_code:newCode}).eq('id',uid);
+      if(error){dialog('Gagal Mengubah Peran Anggota',esc(error.message));return}
+      const m=COMPANY_MEMBERS.find(x=>x.id===uid);
+      if(m){m.roleCode=newCode;m.role=CODE_TO_ROLE[newCode]||newCode}
+      if(authUser&&authUser.id===uid){
+        authUser.baseRoleCode=newCode;
+        authUser.baseRole=CODE_TO_ROLE[newCode]||newCode;
+        authUser.role=authUser.baseRole;
+        S.role=authUser.baseRole;
+        saveSession(authUser);
+      }
+      draw();
+    }
   }
   if(e.target.id=='csvFile'){
     const file=e.target.files?.[0];
@@ -1980,9 +2604,41 @@ const cd=()=>document.querySelectorAll('[data-cd]').forEach(x=>x.textContent=[se
 setInterval(()=>{sec>0&&sec--;cd()},1000);
 new MutationObserver(()=>{const x=$('[data-cd]');x&&!x.textContent&&cd()}).observe(app,{childList:true,subtree:true});
 
-loadSession();
+/* Boot: Restore Supabase Auth Session jika sudah login / baru klik link verifikasi email */
 reset();
 go('home');
+(async function bootSupabaseAuth(){
+  if(!sb)return;
+  try{
+    sb.auth.onAuthStateChange(async(event,session)=>{
+      if(event==='SIGNED_IN'&&session?.user){
+        if(inRecoveryFlow)return;
+        if(!sbReady)await syncWorkspaceFromSupabase(session.user,isQuickDemoFlag());
+        if(v==='auth'||wantDash){
+          wantDash=false;
+          v='dashboard';dashTab='overview';
+          draw();scrollTo(0,0);
+        }
+      }else if(event==='SIGNED_OUT'){
+        inRecoveryFlow=false;
+        sbReady=false;
+        saveSession(null);
+        setQuickDemoFlag(false);
+        if(v==='dashboard')v='home';
+        draw();
+      }
+    });
+
+    const {data:{session}}=await sb.auth.getSession();
+    if(session?.user){
+      await syncWorkspaceFromSupabase(session.user,isQuickDemoFlag());
+      draw();
+    }else if(authUser){
+      saveSession(null);
+      draw();
+    }
+  }catch(err){console.warn('Auth boot warning:',err)}
+})();
 void document.body.offsetWidth;
 setTimeout(()=>{
   document.body.classList.add('page-ready');
