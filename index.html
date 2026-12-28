@@ -108,13 +108,12 @@
       box-shadow: 0 6px 18px rgba(37, 99, 235, 0.25);
     }
 
-    .hero-brand .wordmark {
+    .hero-brand img.wordmark {
       display: block;
-      width: 106px;
-      height: 50px;
-      background: var(--accent);
-      -webkit-mask: url(./assets/jeli-wordmark.png) center/contain no-repeat;
-      mask: url(./assets/jeli-wordmark.png) center/contain no-repeat;
+      width: auto;
+      height: 48px;
+      border-radius: 0;
+      box-shadow: none;
     }
 
     .left-hero p {
@@ -282,8 +281,8 @@
         height: 48px;
       }
 
-      .hero-brand .wordmark {
-        width: 76px;
+      .hero-brand img.wordmark {
+        width: auto;
         height: 36px;
       }
 
@@ -316,7 +315,7 @@
   <div class="left-hero">
     <div class="hero-brand" aria-label="Jeli">
       <img src="./assets/jeli-mascot.png" alt="Logo Jeli" />
-      <span class="wordmark" role="img" aria-label="Jeli"></span>
+      <img class="wordmark" src="./assets/jeli-wordmark.png" alt="Jeli" />
     </div>
     <p>Aplikasi Investigasi Berbasis Multi-Agent AI untuk Mendeteksi Potensi Fraud Pembayaran Sebelum Dana Dikirim</p>
   </div>

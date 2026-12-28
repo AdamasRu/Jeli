@@ -16,7 +16,7 @@ nav{position:sticky;top:14px;z-index:20;display:grid;grid-template-columns:1fr a
 nav a.logo{display:inline-flex;align-items:center;gap:14px;font-size:26px;font-weight:800;color:#2563eb;text-decoration:none;letter-spacing:-.03em;justify-self:start}
 nav a.logo .mascot{width:46px;height:46px;border-radius:50%;display:block;box-shadow:0 4px 14px #3456b826;overflow:hidden}
 nav a.logo .mascot img{width:100%;height:100%;display:block}
-nav a.logo .wordmark{display:block;width:60px;height:29px;background:#2563eb;-webkit-mask:url(./assets/jeli-wordmark.png) center/contain no-repeat;mask:url(./assets/jeli-wordmark.png) center/contain no-repeat}
+nav a.logo .wordmark{display:block;height:29px;width:auto}
 nav .nav-links{display:flex;gap:4px;justify-self:center}
 nav button.nav-link{position:relative;border:0;background:none;padding:10px 14px;font-size:14px;font-weight:500;color:#4b5563}
 nav button.nav-link:hover{color:var(--k)}
@@ -239,7 +239,7 @@ body.in-dash #topnav{display:none}
 .sb{background:#fff;border-right:1px solid #e6edfc;padding:20px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow-y:auto}
 .sb-brand{display:flex;align-items:center;gap:12px;padding:4px 8px 18px;text-decoration:none}
 .sb-brand img{width:38px;height:38px;border-radius:50%;display:block}
-.sb-brand .wordmark{display:block;width:54px;height:26px;background:#2563eb;-webkit-mask:url(./assets/jeli-wordmark.png) center/contain no-repeat;mask:url(./assets/jeli-wordmark.png) center/contain no-repeat}
+.sb-brand img.wordmark{display:block;height:26px;width:auto;border-radius:0}
 .sb-sec{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8c98b8;padding:16px 12px 6px}
 .sb-item{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:12px;background:transparent;padding:10px 12px;font-size:13px;font-weight:500;color:var(--m);text-align:left;transition:background .18s,color .18s}
 .sb-item:hover{background:#f5f8ff;color:var(--k)}
@@ -703,7 +703,7 @@ const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>
 function renderNav(){
   const nav=$('#topnav');
   if(!nav)return;
-  const logo=`<a href="./index.html" class="logo" title="Kembali ke halaman pembuka" aria-label="Jeli"><span class="mascot"><img src="./assets/jeli-mascot.png" alt=""></span><span class="wordmark" role="img" aria-label="Jeli"></span></a>`;
+  const logo=`<a href="./index.html" class="logo" title="Kembali ke halaman pembuka" aria-label="Jeli"><span class="mascot"><img src="./assets/jeli-mascot.png" alt=""></span><img class="wordmark" src="./assets/jeli-wordmark.png" alt="Jeli"></a>`;
   const onHome=v==='home';
   const links=[['home','Home'],['cara-kerja','Cara Kerja'],['agen-ai','Agen AI'],['keamanan','Keamanan']]
     .map(([id,t])=>`<button class="nav-link" data-sec="${id}" ${onHome&&navSec===id?'aria-current="page"':''}>${t}</button>`).join('');
@@ -1221,7 +1221,7 @@ function dashboardView(){
     <aside class="sb">
       <a href="#" class="sb-brand" data-v="home" title="Kembali ke Beranda">
         <img src="./assets/jeli-mascot.png" alt="Jeli">
-        <span class="wordmark" role="img" aria-label="Jeli"></span>
+        <img class="wordmark" src="./assets/jeli-wordmark.png" alt="Jeli">
       </a>
       <button class="sb-item ${dashTab==='overview'?'active':''}" data-dtab="overview">${ic('M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z')}Dashboard</button>
       <button class="sb-item ${dashTab==='case'?'active':''}" data-dtab="case">${ic('M11 4a7 7 0 100 14 7 7 0 000-14M20 20l-4-4')}Ruang Investigasi<span class="sb-badge">${S.closed?'✓':'1'}</span></button>
