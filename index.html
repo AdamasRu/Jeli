@@ -1,158 +1,219 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Jeli — Investigasi Multi-Agent AI Pra-Pembayaran</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
   <style>
     :root {
       --k: #0b1640;
-      --m: #535e7c;
-      --blue: #1f3f9e;
-      --accent: #2f5be0;
-      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-      --ease-wipe: cubic-bezier(0.76, 0, 0.24, 1);
+      --m: #56607e;
+      --blue: #1d4ed8;
+      --accent: #2563eb;
+      --r: #d92d20;
+      --a: #b45309;
+      --g: #15803d;
       color-scheme: light;
     }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    ::selection { background: #dbe6ff; color: var(--k); }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
     body {
-      background: linear-gradient(#a9c2fb, #e6eeff 420px, #f7f9ff 820px) no-repeat #f7f9ff;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.68), transparent 46%),
+        linear-gradient(#a9c2fb, #e6eeff 420px, #f7f9ff 820px) no-repeat #f7f9ff;
       color: var(--k);
-      font-family: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
       overflow: hidden;
       height: 100vh;
       cursor: default;
-      -webkit-font-smoothing: antialiased;
     }
 
+    /* Subtle dot grid backdrop */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(37, 99, 235, 0.14) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(circle at 50% 50%, black 25%, transparent 78%);
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, black 25%, transparent 78%);
+      opacity: 0.7;
+    }
+
+    /* Canvas entrance + exit parallax */
     canvas {
+      position: relative;
+      z-index: 1;
       display: block;
       opacity: 0;
-      transform: translateY(24px) scale(0.95);
+      transform: translateY(28px) scale(0.93);
       transition:
-        opacity 0.9s var(--ease-out) 0.06s,
-        transform 1s var(--ease-out) 0.06s;
+        opacity 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.08s,
+        transform 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.08s;
+      will-change: transform, opacity;
     }
+
     body.loaded canvas {
       opacity: 1;
       transform: translateY(0) scale(1);
     }
 
-    /* Hero Text Kiri — Minimalis & Bersih seperti versi utama */
+    /* Hero Logo & Tagline di sisi kiri */
     .left-hero {
       position: fixed;
       left: 52px;
       top: 50%;
       transform: translateY(-50%);
-      max-width: 336px;
+      max-width: 340px;
       pointer-events: none;
       z-index: 2;
-      transition: transform 0.52s var(--ease-wipe), opacity 0.4s ease;
+      transition: transform 0.6s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.45s ease;
     }
-    .reveal-mask {
-      overflow: hidden;
-      padding-bottom: 4px;
-      margin-bottom: 14px;
-    }
-    .left-hero h1 {
-      font-weight: 800;
-      font-size: clamp(68px, 7.5vw, 108px);
-      line-height: 0.94;
-      letter-spacing: -0.04em;
-      color: var(--k);
-      transform: translateY(110%);
+
+    .hero-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      border-radius: 99px;
+      padding: 10px 30px 10px 10px;
+      box-shadow: 0 14px 36px rgba(52, 86, 184, 0.16);
+      margin-bottom: 18px;
       opacity: 0;
+      transform: translateY(22px);
       transition:
-        transform 0.82s var(--ease-out) 0.12s,
-        opacity 0.65s ease 0.12s;
+        opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
+        transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.14s;
+      will-change: transform, opacity;
     }
+
+    .hero-brand img {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      display: block;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.25);
+    }
+
+    .hero-brand .wordmark {
+      display: block;
+      width: 106px;
+      height: 50px;
+      background: var(--accent);
+      -webkit-mask: url(./assets/jeli-wordmark.png) center/contain no-repeat;
+      mask: url(./assets/jeli-wordmark.png) center/contain no-repeat;
+    }
+
     .left-hero p {
-      font-weight: 400;
-      font-size: 14px;
-      line-height: 1.64;
+      font-size: 14.5px;
+      line-height: 1.65;
       color: var(--m);
+      padding-left: 6px;
       opacity: 0;
-      transform: translateY(18px);
+      transform: translateY(20px);
       transition:
-        opacity 0.75s var(--ease-out) 0.26s,
-        transform 0.75s var(--ease-out) 0.26s;
+        opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.3s,
+        transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.3s;
     }
-    body.loaded .left-hero h1 {
-      transform: translateY(0%);
-      opacity: 1;
-    }
+
+    body.loaded .hero-brand,
     body.loaded .left-hero p {
       opacity: 1;
       transform: translateY(0);
     }
 
-    /* CTA Kanan — Teks Minimalis dengan Garis Bawah Draw-In */
+    /* Right CTA Panel */
     .right-cta-wrap {
       position: fixed;
-      right: 52px;
+      right: 44px;
       top: 50%;
       transform: translateY(-50%);
       z-index: 2;
-      overflow: hidden;
-      padding: 4px 0 8px;
-      transition: transform 0.52s var(--ease-wipe), opacity 0.4s ease;
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      transition: transform 0.6s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.45s ease;
     }
+
     .right-cta {
-      position: relative;
-      display: inline-block;
-      pointer-events: auto;
-      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      background: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 99px;
+      padding: 8px 8px 8px 24px;
+      font-size: 14.5px;
       font-weight: 600;
-      letter-spacing: 0.005em;
       color: var(--k);
       text-decoration: none;
       cursor: pointer;
-      padding-bottom: 6px;
+      box-shadow: 0 14px 36px rgba(37, 99, 235, 0.2);
       opacity: 0;
-      transform: translateY(110%);
+      transform: translateY(20px);
       transition:
-        color 0.2s ease,
-        opacity 0.72s var(--ease-out) 0.38s,
-        transform 0.76s var(--ease-out) 0.38s;
-    }
-    .right-cta:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 4px;
-      border-radius: 4px;
-    }
-    .right-cta::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 1.5px;
-      background: rgba(11, 22, 64, 0.34);
-      transform: scaleX(0);
-      transform-origin: left center;
-      transition: transform 0.68s var(--ease-out) 0.52s, background-color 0.2s ease;
-    }
-    body.loaded .right-cta {
-      opacity: 1;
-      transform: translateY(0%);
-    }
-    body.loaded .right-cta::after {
-      transform: scaleX(1);
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .right-cta:hover {
-        color: var(--blue);
-      }
-      .right-cta:hover::after {
-        background-color: var(--blue);
-      }
+        transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 0.25s ease,
+        opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.45s;
     }
 
-    /* Curtain Wipe ke Atas menuju Beranda Jeli.html */
+    .right-cta .cta-ic {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      box-shadow: 0 6px 16px rgba(29, 78, 216, 0.36);
+      transition: transform 0.25s ease;
+    }
+
+    body.loaded .right-cta {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .right-cta:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 44px rgba(37, 99, 235, 0.28);
+    }
+
+    .right-cta:hover .cta-ic {
+      transform: translate(2px, -2px);
+    }
+
+    .cta-sub {
+      font-size: 12px;
+      color: var(--m);
+      padding-right: 10px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.8s ease 0.58s, transform 0.8s ease 0.58s;
+    }
+
+    body.loaded .cta-sub {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* Curtain Wipe ke Atas (Babak 1: Menutup layar dengan tirai navy #0b1640 melengkung) */
     .wipe-curtain {
       position: fixed;
       left: 0;
@@ -164,8 +225,9 @@
       transform: translateY(calc(100% + 80px));
       pointer-events: none;
       will-change: transform;
-      transition: transform 0.54s var(--ease-wipe);
+      transition: transform 0.72s cubic-bezier(0.76, 0, 0.24, 1);
     }
+
     .wipe-curtain svg.wipe-wave {
       position: absolute;
       left: 0;
@@ -174,77 +236,96 @@
       height: 70px;
       display: block;
       fill: var(--k);
-      transition: transform 0.54s var(--ease-wipe);
+      transition: transform 0.72s cubic-bezier(0.76, 0, 0.24, 1);
       transform-origin: bottom center;
     }
+
     body.wiping .wipe-curtain {
       transform: translateY(0%);
       pointer-events: auto;
     }
+
     body.wiping .wipe-curtain svg.wipe-wave {
       transform: scaleY(0.05);
     }
+
     body.wiping canvas {
-      transform: translateY(-48px) scale(0.96);
+      transform: translateY(-64px) scale(0.95);
       opacity: 0.25;
-      transition: transform 0.5s var(--ease-wipe), opacity 0.42s ease;
-    }
-    body.wiping .left-hero,
-    body.wiping .right-cta-wrap {
-      transform: translateY(calc(-50% - 44px));
-      opacity: 0;
+      transition: transform 0.65s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.5s ease;
+      transition-delay: 0s;
     }
 
-    @media (max-width: 900px) {
+    body.wiping .left-hero,
+    body.wiping .right-cta-wrap {
+      opacity: 0;
+      transform: translateY(calc(-50% - 48px));
+      transition: opacity 0.4s ease, transform 0.55s cubic-bezier(0.76, 0, 0.24, 1);
+    }
+
+    @media (max-width: 960px) {
       .left-hero {
-        left: 28px;
-        top: 48px;
+        left: 24px;
+        top: 36px;
         transform: none;
-        max-width: 290px;
+        max-width: 300px;
       }
-      .left-hero h1 { font-size: 56px; }
-      .left-hero p { font-size: 13.5px; }
+
+      .hero-brand {
+        padding: 8px 22px 8px 8px;
+        gap: 14px;
+        margin-bottom: 12px;
+      }
+
+      .hero-brand img {
+        width: 48px;
+        height: 48px;
+      }
+
+      .hero-brand .wordmark {
+        width: 76px;
+        height: 36px;
+      }
+
+      .left-hero p {
+        font-size: 13px;
+      }
+
       .right-cta-wrap {
-        left: 28px;
-        right: auto;
+        left: 24px;
+        right: 24px;
         top: auto;
-        bottom: 56px;
+        bottom: 36px;
         transform: none;
+        align-items: flex-start;
+        text-align: left;
       }
-      .right-cta { font-size: 14.5px; }
+
       body.wiping .left-hero,
       body.wiping .right-cta-wrap {
         transform: translateY(-36px);
       }
     }
-
-    @media (prefers-reduced-motion: reduce) {
-      canvas,
-      .left-hero h1,
-      .left-hero p,
-      .right-cta {
-        transform: none !important;
-        transition: opacity 0.35s ease !important;
-      }
-      .right-cta::after {
-        transform: scaleX(1) !important;
-        transition: background-color 0.2s ease !important;
-      }
-    }
   </style>
 </head>
+
 <body>
+  <div class="bg-grid" aria-hidden="true"></div>
   <canvas id="c"></canvas>
 
   <div class="left-hero">
-    <div class="reveal-mask">
-      <h1>JELI</h1>
+    <div class="hero-brand" aria-label="Jeli">
+      <img src="./assets/jeli-mascot.png" alt="Logo Jeli" />
+      <span class="wordmark" role="img" aria-label="Jeli"></span>
     </div>
-    <p>Aplikasi Investigasi Berbasis Multi-Agent AI untuk Mendeteksi Potensi Pengecualian Kontrol Pembayaran Sebelum Dana Dikirim</p>
+    <p>Aplikasi Investigasi Berbasis Multi-Agent AI untuk Mendeteksi Potensi Fraud Pembayaran Sebelum Dana Dikirim</p>
   </div>
 
   <div class="right-cta-wrap">
-    <a href="./Jeli.html#wipe" class="right-cta" id="enterCta">Masuk ke Aplikasi &rarr;</a>
+    <a href="./Jeli.html" class="right-cta" id="enterCta">
+      Masuk ke Halaman Utama
+      <span class="cta-ic" aria-hidden="true">↗</span>
+    </a>
   </div>
 
   <div class="wipe-curtain" aria-hidden="true">
@@ -256,13 +337,11 @@
   <script>
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let w, h, cx, cy;
     let sceneScale = 1;
     let t = 0;
-    let rafId = 0;
-    let isNavigating = false;
+    let focusAgent = -1;
 
     let mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 
@@ -276,26 +355,26 @@
 
     let cubeVerts = [];
     const cubeEdges = [
-      [0,1],[1,2],[2,3],[3,0],
-      [4,5],[5,6],[6,7],[7,4],
-      [0,4],[1,5],[2,6],[3,7],
+      [0, 1], [1, 2], [2, 3], [3, 0],
+      [4, 5], [5, 6], [6, 7], [7, 4],
+      [0, 4], [1, 5], [2, 6], [3, 7],
     ];
 
-    const SHARED_SPEED = reduceMotion ? 0.002 : 0.008;
+    const SHARED_SPEED = 0.008;
     const baseTheta = 0.6;
     const agentSeeds = [
-      { name: 'Investigator', color: '#1f3f9e', local: { x:  1, y:  1, z:  1 } },
-      { name: 'Challenger',   color: '#d92d20', local: { x:  1, y: -1, z: -1 } },
-      { name: 'Resolver',     color: '#b45309', local: { x: -1, y:  1, z: -1 } },
-      { name: 'Verifier',     color: '#15803d', local: { x: -1, y: -1, z:  1 } },
+      { name: 'Investigator', color: '#1f3f9e', local: { x: 1, y: 1, z: 1 } },
+      { name: 'Challenger', color: '#d92d20', local: { x: 1, y: -1, z: -1 } },
+      { name: 'Resolver', color: '#b45309', local: { x: -1, y: 1, z: -1 } },
+      { name: 'Verifier', color: '#15803d', local: { x: -1, y: -1, z: 1 } },
     ];
     let agents = [];
 
     function rebuildGeometry() {
       const minDim = Math.min(w, h);
-      sceneScale = w < 900
-        ? Math.max(0.56, Math.min(0.85, minDim / 640))
-        : Math.max(0.76, Math.min(1.12, minDim / 720));
+      sceneScale = w < 960
+        ? Math.max(0.56, Math.min(0.84, minDim / 640))
+        : Math.max(0.8, Math.min(1.16, minDim / 700));
 
       S = BASE_S * sceneScale;
       SPHERE_R = BASE_SPHERE_R * sceneScale;
@@ -303,10 +382,10 @@
       MAX_Z = S * 1.732;
 
       cubeVerts = [
-        { x: -S, y: -S, z: -S }, { x:  S, y: -S, z: -S },
-        { x:  S, y:  S, z: -S }, { x: -S, y:  S, z: -S },
-        { x: -S, y: -S, z:  S }, { x:  S, y: -S, z:  S },
-        { x:  S, y:  S, z:  S }, { x: -S, y:  S, z:  S },
+        { x: -S, y: -S, z: -S }, { x: S, y: -S, z: -S },
+        { x: S, y: S, z: -S }, { x: -S, y: S, z: -S },
+        { x: -S, y: -S, z: S }, { x: S, y: -S, z: S },
+        { x: S, y: S, z: S }, { x: -S, y: S, z: S },
       ];
 
       agents = agentSeeds.map(a => {
@@ -332,21 +411,36 @@
       canvas.style.height = h + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cx = w / 2;
-      cy = w < 900 ? h * 0.54 : h / 2;
+      cy = w < 960 ? h * 0.52 : h / 2;
       rebuildGeometry();
     }
     window.addEventListener('resize', resize);
     resize();
 
-    if (!reduceMotion) {
-      window.addEventListener('mousemove', (e) => {
-        mouse.tx = (e.clientX - cx) / Math.max(cx, 1);
-        mouse.ty = (e.clientY - cy) / Math.max(cy, 1);
-      }, { passive: true });
-    }
+    window.addEventListener('mousemove', (e) => {
+      mouse.tx = (e.clientX - cx) / Math.max(cx, 1);
+      mouse.ty = (e.clientY - cy) / Math.max(cy, 1);
+    });
 
     const pulses = [];
+    const ripples = [];
     let sphereAngle = 0;
+
+    document.querySelectorAll('.ag-chip').forEach((btn) => {
+      const idx = +btn.dataset.ag;
+      btn.addEventListener('mouseenter', () => {
+        focusAgent = idx;
+        btn.classList.add('active');
+        pulses.push({ from: idx, progress: 0, speed: 0.024, color: agents[idx].color });
+      });
+      btn.addEventListener('mouseleave', () => {
+        focusAgent = -1;
+        btn.classList.remove('active');
+      });
+      btn.addEventListener('click', () => {
+        pulses.push({ from: idx, progress: 0, speed: 0.024, color: agents[idx].color });
+      });
+    });
 
     function getCubeAngles() {
       return {
@@ -418,7 +512,7 @@
           if (i === 0) ctx.moveTo(p.x, p.y);
           else ctx.lineTo(p.x, p.y);
         }
-        ctx.strokeStyle = 'rgba(31, 63, 158, 0.06)';
+        ctx.strokeStyle = 'rgba(31, 63, 158, 0.065)';
         ctx.lineWidth = 0.7;
         ctx.stroke();
       }
@@ -439,8 +533,8 @@
         if (isFront ? avgZ > 0 : avgZ <= 0) return;
 
         const f = zToFactor(avgZ);
-        const alpha = 0.14 + f * 0.16;
-        const lineWidth = 0.95 + f * 0.3;
+        const alpha = 0.14 + f * 0.18;
+        const lineWidth = 0.95 + f * 0.35;
 
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
@@ -454,8 +548,8 @@
         if (isFront ? p.z > 0 : p.z <= 0) return;
 
         const f = zToFactor(p.z);
-        const alpha = 0.24 + f * 0.26;
-        const radius = 1.3 + f * 0.65;
+        const alpha = 0.24 + f * 0.28;
+        const radius = 1.4 + f * 0.7;
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
@@ -466,13 +560,13 @@
 
     function drawLiquidCore() {
       const baseR = CORE_R;
-      const pts = 96;
-      const wobble = (reduceMotion ? 1.2 : 3.8) * sceneScale;
+      const pts = 110;
+      const wobble = 3.8 * sceneScale;
       const spd = 0.022;
 
-      const haloR = 175 * sceneScale;
+      const haloR = 185 * sceneScale;
       const halo = ctx.createRadialGradient(cx, cy, 12 * sceneScale, cx, cy, haloR);
-      halo.addColorStop(0, 'rgba(47, 91, 224, 0.15)');
+      halo.addColorStop(0, 'rgba(37, 99, 235, 0.18)');
       halo.addColorStop(1, 'rgba(247, 249, 255, 0)');
       ctx.fillStyle = halo;
       ctx.beginPath();
@@ -494,18 +588,18 @@
       ctx.closePath();
 
       const bg = ctx.createRadialGradient(cx - 14 * sceneScale, cy - 18 * sceneScale, 6 * sceneScale, cx, cy, baseR + 14 * sceneScale);
-      bg.addColorStop(0, 'rgba(255, 255, 255, 0.88)');
-      bg.addColorStop(0.55, 'rgba(169, 194, 251, 0.42)');
-      bg.addColorStop(1, 'rgba(47, 91, 224, 0.24)');
+      bg.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+      bg.addColorStop(0.55, 'rgba(169, 194, 251, 0.44)');
+      bg.addColorStop(1, 'rgba(37, 99, 235, 0.25)');
       ctx.fillStyle = bg;
       ctx.fill();
 
       const rim = ctx.createLinearGradient(cx - baseR, cy - baseR, cx + baseR, cy + baseR);
       rim.addColorStop(0, 'rgba(31, 63, 158, 0.65)');
-      rim.addColorStop(0.5, 'rgba(255, 255, 255, 0.78)');
-      rim.addColorStop(1, 'rgba(47, 91, 224, 0.62)');
+      rim.addColorStop(0.5, 'rgba(255, 255, 255, 0.8)');
+      rim.addColorStop(1, 'rgba(37, 99, 235, 0.65)');
       ctx.strokeStyle = rim;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
 
       const coreX = cx + Math.sin(t * 0.025) * 3 * sceneScale;
@@ -513,14 +607,14 @@
       const coreR = 5.5 * sceneScale;
 
       const cg = ctx.createRadialGradient(coreX, coreY, 1, coreX, coreY, coreR * 4.2);
-      cg.addColorStop(0, 'rgba(47, 91, 224, 0.55)');
-      cg.addColorStop(1, 'rgba(47, 91, 224, 0)');
+      cg.addColorStop(0, 'rgba(37, 99, 235, 0.55)');
+      cg.addColorStop(1, 'rgba(37, 99, 235, 0)');
       ctx.fillStyle = cg;
       ctx.beginPath();
       ctx.arc(coreX, coreY, coreR * 4.2, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#1f3f9e';
+      ctx.fillStyle = '#1d4ed8';
       ctx.beginPath();
       ctx.arc(coreX, coreY, coreR * 0.55, 0, Math.PI * 2);
       ctx.fill();
@@ -536,39 +630,52 @@
       ctx.stroke();
       ctx.restore();
 
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 1.4 * sceneScale;
+        rp.alpha -= 0.024;
+        if (rp.alpha <= 0) { ripples.splice(i, 1); continue; }
+        ctx.beginPath();
+        ctx.arc(coreX, coreY, rp.r, 0, Math.PI * 2);
+        ctx.strokeStyle = rp.color + Math.round(rp.alpha * 255).toString(16).padStart(2, '0');
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+
       return { coreX, coreY };
     }
 
-    function drawAgentTrail(agent) {
-      const steps = 14;
+    function drawAgentTrail(agent, isFocused) {
+      const steps = 16;
       const stepAng = 0.032;
       const color = agent.color;
       for (let i = 0; i < steps; i++) {
         const a = projectAgent(getAgentPos3D(agent, -i * stepAng));
         const b = projectAgent(getAgentPos3D(agent, -(i + 1) * stepAng));
-        const alpha = (1 - i / steps) * 0.34;
+        const alpha = (1 - i / steps) * (isFocused ? 0.58 : 0.34);
 
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
         ctx.strokeStyle = color + Math.round(alpha * 255).toString(16).padStart(2, '0');
-        ctx.lineWidth = 1.6 * (1 - i / steps) + 0.3;
+        ctx.lineWidth = (isFocused ? 2.2 : 1.6) * (1 - i / steps) + 0.3;
         ctx.stroke();
       }
     }
 
-    function drawNode({ agent, p2 }) {
-      if (!reduceMotion) drawAgentTrail(agent);
+    function drawNode({ agent, p2, idx }) {
+      const isFocused = focusAgent === idx;
+      drawAgentTrail(agent, isFocused);
 
-      const r = 4.6 * p2.scale * Math.max(0.85, sceneScale);
+      const r = (isFocused ? 6.2 : 4.6) * p2.scale * Math.max(0.85, sceneScale);
       const color = agent.color;
 
-      const g = ctx.createRadialGradient(p2.x, p2.y, 0, p2.x, p2.y, r * 4.2);
-      g.addColorStop(0, color + '44');
+      const g = ctx.createRadialGradient(p2.x, p2.y, 0, p2.x, p2.y, r * 4.4);
+      g.addColorStop(0, color + (isFocused ? '66' : '44'));
       g.addColorStop(1, color + '00');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(p2.x, p2.y, r * 4.2, 0, Math.PI * 2);
+      ctx.arc(p2.x, p2.y, r * 4.4, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.beginPath();
@@ -576,14 +683,13 @@
       ctx.fillStyle = color;
       ctx.fill();
 
-      const fontSize = Math.round(10.5 * Math.max(p2.scale, 0.85));
-      ctx.font = `600 ${fontSize}px 'IBM Plex Mono', monospace`;
-      ctx.fillStyle = `rgba(11, 22, 64, ${Math.min(0.86, p2.scale * 0.72)})`;
-      ctx.fillText(agent.name.toUpperCase(), p2.x + r + 8, p2.y + 3);
+      const fontSize = Math.round((isFocused ? 11.5 : 10.5) * Math.max(p2.scale, 0.85));
+      ctx.font = `600 ${fontSize}px 'Poppins', sans-serif`;
+      ctx.fillStyle = isFocused ? color : `rgba(11, 22, 64, ${Math.min(0.86, p2.scale * 0.72)})`;
+      ctx.fillText(agent.name.toUpperCase(), p2.x + r + 8, p2.y + 4);
     }
 
     function loop() {
-      if (document.hidden || isNavigating) return;
       t++;
       sphereAngle += SHARED_SPEED;
 
@@ -593,10 +699,11 @@
       ctx.clearRect(0, 0, w, h);
 
       const projVerts = cubeVerts.map(v => projectCube(v));
-      const projected = agents.map((a) => {
+
+      const projected = agents.map((a, idx) => {
         const p3 = getAgentPos3D(a);
         const p2 = projectAgent(p3);
-        return { agent: a, p2, z: p2.z };
+        return { agent: a, p2, z: p2.z, idx };
       });
 
       drawCubeEdges(projVerts, 'back');
@@ -605,65 +712,60 @@
 
       const { coreX, coreY } = drawLiquidCore();
 
-      projected.forEach(({ p2 }) => {
+      projected.forEach(({ p2, idx, agent }) => {
+        const isF = focusAgent === idx;
         ctx.beginPath();
         ctx.moveTo(p2.x, p2.y);
         ctx.lineTo(coreX, coreY);
-        ctx.strokeStyle = 'rgba(11, 22, 64, 0.11)';
-        ctx.lineWidth = 0.75;
+        ctx.strokeStyle = isF ? agent.color + '55' : 'rgba(11, 22, 64, 0.11)';
+        ctx.lineWidth = isF ? 1.4 : 0.75;
         ctx.stroke();
       });
 
-      if (!reduceMotion && Math.random() < 0.028) {
+      if (Math.random() < 0.032) {
         const idx = Math.floor(Math.random() * agents.length);
         pulses.push({
           from: idx,
           progress: 0,
-          speed: 0.016,
+          speed: 0.017,
           color: agents[idx].color
         });
       }
       for (let i = pulses.length - 1; i >= 0; i--) {
         const pl = pulses[i];
         pl.progress += pl.speed;
-        if (pl.progress >= 1) { pulses.splice(i, 1); continue; }
+        if (pl.progress >= 1) {
+          ripples.push({ r: 8 * sceneScale, alpha: 0.55, color: pl.color });
+          pulses.splice(i, 1);
+          continue;
+        }
         const start = projected[pl.from].p2;
         const px = start.x + (coreX - start.x) * pl.progress;
         const py = start.y + (coreY - start.y) * pl.progress;
 
-        /* Halo komposit ringan tanpa ctx.shadowBlur (sesuai animation-performance) */
         ctx.beginPath();
-        ctx.arc(px, py, 5.2, 0, Math.PI * 2);
-        ctx.fillStyle = pl.color + '30';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+        ctx.arc(px, py, 2.5, 0, Math.PI * 2);
         ctx.fillStyle = pl.color;
+        ctx.shadowColor = pl.color;
+        ctx.shadowBlur = 10;
         ctx.fill();
+        ctx.shadowBlur = 0;
       }
 
       drawCubeEdges(projVerts, 'front');
       projected.filter(n => n.z <= 0).forEach(drawNode);
 
-      rafId = requestAnimationFrame(loop);
+      requestAnimationFrame(loop);
     }
 
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && !isNavigating) {
-        cancelAnimationFrame(rafId);
-        rafId = requestAnimationFrame(loop);
-      }
-    });
-
-    rafId = requestAnimationFrame(loop);
+    loop();
 
     function triggerEntrance() {
-      isNavigating = false;
       document.body.classList.remove('wiping');
       void document.body.offsetWidth;
       setTimeout(() => {
         document.body.classList.add('loaded');
-      }, 30);
+      }, 45);
     }
     triggerEntrance();
 
@@ -671,21 +773,19 @@
     enterCta.addEventListener('click', (e) => {
       e.preventDefault();
       if (document.body.classList.contains('wiping')) return;
-      isNavigating = true;
-      cancelAnimationFrame(rafId);
       document.body.classList.add('wiping');
       setTimeout(() => {
         window.location.href = './Jeli.html#wipe';
-      }, 550);
+      }, 730);
     });
 
     window.addEventListener('pageshow', (e) => {
       if (e.persisted) {
         document.body.classList.remove('loaded', 'wiping');
         triggerEntrance();
-        rafId = requestAnimationFrame(loop);
       }
     });
   </script>
 </body>
+
 </html>
