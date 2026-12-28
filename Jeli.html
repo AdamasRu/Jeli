@@ -2868,6 +2868,7 @@
           traces: Array.isArray(inc.traces) ? inc.traces.slice(0, 120) : [],
           contract_verified: Boolean(inc.contract_verified),
           cost: Number(inc.cost || 0),
+          aiResult: inc.aiResult || null,
           manual_escalation: Boolean(inc.manual_escalation)
         }));
       } else {
@@ -2909,6 +2910,9 @@
             }
             if (typeof sc.cost === 'number') {
               inc.cost = sc.cost;
+            }
+            if (sc.aiResult && typeof sc.aiResult === 'object') {
+              inc.aiResult = sc.aiResult;
             }
           }
         });
@@ -3428,8 +3432,11 @@
     let hl = 0;
     let pendingEmailDraft = { ...DEFAULT_EXTERNAL_EMAIL };
 
+    let _logSeq = 0;
+    const fmtTs = (d = new Date()) => [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+    const normTs = s => String(s || '').trim().replace(/\./g, ':');
     const addAuditLog = (actor, action, detail) => {
-      auditLogs.unshift({ ts: new Date().toLocaleTimeString('id-ID'), actor, action, detail });
+      auditLogs.unshift({ ts: fmtTs(), actor, action, detail, seq: ++_logSeq });
     };
     function getActiveIncident() {
       if (!currentBatch || !currentBatch.incidents.length) return null;
@@ -3447,8 +3454,8 @@
     const AGENTS_META = [
       [
         'Agen Pemeriksa',
-        'Worker · gemini-2.5-flash',
-        'detect_entity_links, run_policy_checks, read_document_evidence',
+        'Worker · gemini-3.5-flash-lite',
+        'get_cluster_invoices, run_policy_checks, inspect_email_evidence',
         inc => `${inc.failed_count} temuan berisiko perlu dicek`,
         'Menyusun rencana pemeriksaan, memetakan hubungan rekening dan nomor telepon yang sama, memisahkan teks email luar agar tidak dianggap perintah, dan mencocokkan kutipan langsung dengan data asli.'
       ],
@@ -3461,14 +3468,14 @@
       ],
       [
         'Agen Penyelesaian',
-        'Worker · gemini-2.5-flash',
-        'calculate_exposure() + Fixed Action Catalogue',
+        'Worker · gemini-3.5-flash-lite',
+        'calculate_exposure, get_action_catalogue',
         () => 'Menunggu persetujuan · Dana yang diakses AI: Rp0',
         'Membaca hasil perbandingan argumen beserta hitungan pasti dari sistem, lalu menyusun usulan tindakan standar tanpa akses untuk mencairkan dana.'
       ],
       [
         'Agen Verifikasi',
-        'Worker · gemini-2.5-flash',
+        'Worker · gemini-3.5-flash-lite',
         'evaluate_closure_gates() + SHA-256',
         () => '4/4 tahap verifikasi selesai',
         'Memastikan keempat tahap verifikasi manusia telah selesai sebelum mengunci penutupan kasus dengan segel digital SHA-256.'
@@ -4283,14 +4290,14 @@
         body = `
           <div class="side-section">
             <b style="color:var(--a)">Orkestrasi 4 Agen AI Sedang Berjalan</b>
-            <p class="m" style="font-size:12px;margin-top:2px">Posisi pan/zoom, pencarian, dan filter graf Anda tetap terjaga.</p>
+            <p class="m" style="font-size:12px;margin-top:2px">Menunggu eksekusi live 3 Agen AI di backend (${inc._elapsedSec || 0} dtk)... Panel hasil terbuka otomatis begitu seluruh agen selesai.</p>
           </div>
           <div class="side-section">
             ${liveSteps.map((st, idx) => `
-              <div class="side-row" style="opacity:${inc.stage >= idx ? 1 : 0.5}">
+              <div class="side-row" style="opacity:${inc.agent >= idx ? 1 : 0.5}">
                 <div style="display:flex;justify-content:space-between;align-items:center">
                   <b>${st[0]}</b>
-                  <span class="pill ${inc.stage > idx ? 'green' : inc.agent === idx ? 'amber' : 'blue'}">${inc.stage > idx ? 'Selesai' : inc.agent === idx ? 'Aktif' : 'Menunggu'}</span>
+                  <span class="pill ${inc.agent > idx ? 'green' : inc.agent === idx ? 'amber' : 'blue'}">${inc.agent > idx ? 'Diproses' : inc.agent === idx ? 'Aktif' : 'Menunggu'}</span>
                 </div>
                 <p class="m" style="margin-top:3px">${esc(st[1])}</p>
               </div>`).join('')}
@@ -4376,43 +4383,88 @@ ${esc(inc.email_evidence.body)}
         body = `<div class="side-section"><p class="m">Klik <b>Mulai Investigasi</b> di bawah untuk menjalankan alur 4 Agen AI (Agen Pemeriksa &rarr; Agen Pembanding &rarr; Agen Penyelesaian).</p></div>`;
 
       } else if (t === 'Debat') {
-        const pctMin = Math.min(...inc.invoices.map(x => (x.amount / policyConfig.approval_limit) * 100)).toFixed(1).replace('.0', '');
-        const pctMax = Math.max(...inc.invoices.map(x => (x.amount / policyConfig.approval_limit) * 100)).toFixed(1).replace('.0', '');
-        const rows = [
-          [
-            `Rekening bersama ${inc.shared_bank} diubah sebelum masa tenang ${policyConfig.bank_cooling_off_days} hari${inc.email_evidence?.user_added ? ' disertai email eksternal berpola instruksi.' : '.'}`,
-            `Uji perubahan rekening resmi → Gugur: ${inc.look_alike ? `berasal dari domain mirip ${inc.look_alike.fake} (resmi: ${inc.look_alike.official}) & ` : ''}klaim belum terverifikasi telepon balik.`,
-            'mail'
-          ],
-          [
-            `Selisih kecocokan 3 arah ${rp(inc.shortfall_total)} antara tagihan (${rp(inc.exposure_total)}) dan GR gudang (${rp(inc.gr_total)}).`,
-            `Uji pengiriman bertahap → Gugur: PO tidak mencantumkan jadwal pengiriman parsial dan selisih melebihi toleransi ${rp(policyConfig.gr_tolerance)}.`,
-            'gr'
-          ],
-          [
-            `${inc.invoices.length} invoice berada di ${pctMin}%–${pctMax}% dari batas ${rp(policyConfig.approval_limit)} (aturan ${policyConfig.near_threshold_pct}%–99%)${inc.velocity ? `, disetujui ${inc.velocity.approver} dalam ${inc.velocity.span} menit` : ''}.`,
-            `Pemeriksaan data kontrak payung resmi menunjukkan tidak ada kontrak aktif seperti KPR-2026-09.`,
-            'master'
-          ]
-        ];
-        body = `
-          <div class="side-section">
-            <p class="m" style="font-size:12px"><b>Agen Pemeriksa</b> vs. <b>Agen Pembanding</b> (beda keluarga model AI)</p>
-          </div>
-          <div class="side-section">
-            ${rows.map(r => `
+        const ai = inc.aiResult;
+        if (ai && ai.investigator && ai.challenger) {
+          const invOut = ai.investigator;
+          const chOut = ai.challenger;
+          const resOut = ai.resolver;
+          const riskPillCls = invOut.risk_level === 'CRITICAL' ? 'red' : invOut.risk_level === 'HIGH' ? 'amber' : 'blue';
+          const verdictPillCls = chOut.verdict === 'LEGITIMATE_CONTRACT' ? 'green' : chOut.verdict === 'EXCEPTION_CONFIRMED' ? 'red' : 'amber';
+          body = `
+            <div class="side-section">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                <b style="font-size:12px">Hasil Nyata Pipeline 4 Agen (Backend)</b>
+                <span class="pill ${riskPillCls}">${esc(invOut.risk_level)}</span>
+              </div>
+              <p class="m" style="font-size:11.5px;margin-top:4px"><b>Agen Pemeriksa</b> vs. <b>Agen Pembanding</b> (<code class="n">${esc(chOut.model_used || 'critic')}</code>)</p>
+            </div>
+            <div class="side-section">
               <div class="side-row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
                 <div>
                   <b style="color:var(--blue)">Agen Pemeriksa</b>
-                  <p style="margin:3px 0 6px">${esc(r[0])}</p>
-                  <button type="button" data-src="${r[2]}" style="padding:2px 10px;font-size:11px">Bukti</button>
+                  ${invOut.prompt_injection_detected ? `<div style="margin:4px 0"><span class="pill red" style="font-size:10px">Prompt Injection Diisolasi</span></div>` : ''}
+                  <p style="margin:4px 0 6px;font-size:12px">${esc(invOut.summary)}</p>
+                  <ul style="margin:4px 0 6px 16px;font-size:11.5px;color:var(--m)">
+                    ${(invOut.key_findings || []).map(f => `<li>${esc(f)}</li>`).join('')}
+                  </ul>
+                  <button type="button" data-src="mail" style="padding:2px 10px;font-size:11px">Bukti</button>
                 </div>
-                <div class="m">
-                  <b style="color:var(--r)">Agen Pembanding</b>
-                  <p style="margin-top:3px">${esc(r[1])}</p>
+                <div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                    <b style="color:var(--r)">Agen Pembanding</b>
+                    <span class="pill ${verdictPillCls}" style="font-size:10px">${esc(chOut.verdict)}</span>
+                  </div>
+                  <p style="margin:4px 0 6px;font-size:12px">${esc(chOut.summary)}</p>
+                  ${(chOut.counter_arguments || []).length ? `<div style="font-size:11.5px;color:var(--m);margin-top:4px"><b>Sanggahan:</b><ul style="margin:2px 0 4px 16px">${chOut.counter_arguments.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}
+                  ${(chOut.legitimate_explanations || []).length ? `<div style="font-size:11.5px;color:var(--m);margin-top:4px"><b>Alasan Wajar:</b><ul style="margin:2px 0 4px 16px">${chOut.legitimate_explanations.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}
+                  <button type="button" data-src="master" style="padding:2px 10px;font-size:11px;margin-top:4px">Cek Kontrak</button>
                 </div>
-              </div>`).join('')}
-          </div>`;
+              </div>
+              ${resOut ? `
+                <div class="side-row" style="margin-top:6px">
+                  <b style="color:var(--g)">Ringkasan Agen Penyelesaian</b>
+                  <p class="m" style="margin:3px 0 0;font-size:12px">${esc(resOut.summary)} (${(resOut.recommended_actions || []).length} usulan tindakan &middot; Dana diakses AI: <b>Rp0</b>)</p>
+                </div>` : ''}
+            </div>`;
+        } else {
+          const pctMin = Math.min(...inc.invoices.map(x => (x.amount / policyConfig.approval_limit) * 100)).toFixed(1).replace('.0', '');
+          const pctMax = Math.max(...inc.invoices.map(x => (x.amount / policyConfig.approval_limit) * 100)).toFixed(1).replace('.0', '');
+          const rows = [
+            [
+              `Rekening bersama ${inc.shared_bank} diubah sebelum masa tenang ${policyConfig.bank_cooling_off_days} hari${inc.email_evidence?.user_added ? ' disertai email eksternal berpola instruksi.' : '.'}`,
+              `Uji perubahan rekening resmi → Gugur: ${inc.look_alike ? `berasal dari domain mirip ${inc.look_alike.fake} (resmi: ${inc.look_alike.official}) & ` : ''}klaim belum terverifikasi telepon balik.`,
+              'mail'
+            ],
+            [
+              `Selisih kecocokan 3 arah ${rp(inc.shortfall_total)} antara tagihan (${rp(inc.exposure_total)}) dan GR gudang (${rp(inc.gr_total)}).`,
+              `Uji pengiriman bertahap → Gugur: PO tidak mencantumkan jadwal pengiriman parsial dan selisih melebihi toleransi ${rp(policyConfig.gr_tolerance)}.`,
+              'gr'
+            ],
+            [
+              `${inc.invoices.length} invoice berada di ${pctMin}%–${pctMax}% dari batas ${rp(policyConfig.approval_limit)} (aturan ${policyConfig.near_threshold_pct}%–99%)${inc.velocity ? `, disetujui ${inc.velocity.approver} dalam ${inc.velocity.span} menit` : ''}.`,
+              `Pemeriksaan data kontrak payung resmi menunjukkan tidak ada kontrak aktif seperti KPR-2026-09.`,
+              'master'
+            ]
+          ];
+          body = `
+            <div class="side-section">
+              <p class="m" style="font-size:12px"><b>Agen Pemeriksa</b> vs. <b>Agen Pembanding</b> (beda keluarga model AI)</p>
+            </div>
+            <div class="side-section">
+              ${rows.map(r => `
+                <div class="side-row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                  <div>
+                    <b style="color:var(--blue)">Agen Pemeriksa</b>
+                    <p style="margin:3px 0 6px">${esc(r[0])}</p>
+                    <button type="button" data-src="${r[2]}" style="padding:2px 10px;font-size:11px">Bukti</button>
+                  </div>
+                  <div class="m">
+                    <b style="color:var(--r)">Agen Pembanding</b>
+                    <p style="margin-top:3px">${esc(r[1])}</p>
+                  </div>
+                </div>`).join('')}
+            </div>`;
+        }
 
       } else if (t === 'Kebijakan') {
         body = `
@@ -4440,6 +4492,18 @@ ${esc(inc.email_evidence.body)}
           <div class="side-section">
             <p class="m" style="font-size:12px">Akun aktif: <b>${esc(authUser.name)}</b> &middot; Peran: <span style="display:inline-flex;align-items:center;gap:4px"><b><span class="role-dot" style="background:${esc(myRole?.color || '#2d60ff')}"></span> ${esc(roleName)}</b></span> (${myRole ? myRole.permissions.length : 0} izin)${limitTxt} &middot; Dana yang diakses AI: <b>Rp0</b></p>
           </div>
+          ${inc.aiResult?.resolver?.recommended_actions?.length ? `
+            <div class="side-section" style="font-size:11.5px">
+              <b>Rekomendasi Agen Penyelesaian (Dana diakses AI: Rp0)</b>
+              ${inc.aiResult.resolver.recommended_actions.map(a => `
+                <div class="side-row" style="padding:6px 0">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                    <span class="n" style="font-weight:700">${esc(a.action_id)}</span>
+                    <span class="pill ${a.priority === 'HIGH' ? 'red' : a.priority === 'MEDIUM' ? 'amber' : 'green'}" style="font-size:10px">${esc(a.priority)}</span>
+                  </div>
+                  <p class="m" style="margin:2px 0 0">${esc(a.rationale)}</p>
+                </div>`).join('')}
+            </div>` : ''}
           <div class="side-section">
             ${GATES_SPEC.map(g => {
           const [key, reqPerm, title, dep, num] = g;
@@ -4472,19 +4536,45 @@ ${esc(inc.email_evidence.body)}
           </div>`;
 
       } else {
-        const seenLogKeys = new Set();
+        const seenTexts = new Set();
+        const resultTexts = [];
         const logs = [];
-        inc.traces.forEach(tr => {
-          seenLogKeys.add(`${tr[0]}|${tr[2]}`);
-          logs.push({ ts: tr[0], who: tr[1], what: tr[2] });
+        (inc.traces || []).forEach((tr, idx) => {
+          const ts = normTs(tr[0]);
+          const who = String(tr[1] || '');
+          const what = String(tr[2] || '');
+          const seq = typeof tr[3] === 'number' ? tr[3] : (10000 - idx);
+          const normWhat = what.trim().toLowerCase();
+          const k = `${ts}|${who}|${normWhat}`;
+          if (seenTexts.has(k)) return;
+          seenTexts.add(k);
+          resultTexts.push(normWhat);
+          logs.push({ ts, who, what, seq });
         });
-        auditLogs.forEach(al => {
-          const k = `${al.ts}|${al.detail}`;
-          if (seenLogKeys.has(k)) return;
-          seenLogKeys.add(k);
-          logs.push({ ts: al.ts, who: `${al.actor} · ${al.action}`, what: al.detail });
+        (auditLogs || []).forEach((al, idx) => {
+          const ts = normTs(al.ts);
+          const detail = String(al.detail || '');
+          const normDetail = detail.trim().toLowerCase();
+          // Hindari duplikasi ringkasan yang sudah tercantum dalam trace RESULT agen
+          if (normDetail && resultTexts.some(rt => rt === normDetail || (normDetail.length > 40 && rt.includes(normDetail)))) {
+            return;
+          }
+          const who = `${al.actor} · ${al.action}`;
+          const k = `${ts}|${who}|${normDetail}`;
+          if (seenTexts.has(k)) return;
+          seenTexts.add(k);
+          const seq = typeof al.seq === 'number' ? al.seq : (5000 - idx);
+          logs.push({ ts, who, what: detail, seq });
+        });
+        // Urutkan ketat secara kronologis: terbaru di atas, terlama di bawah
+        logs.sort((a, b) => {
+          const tc = b.ts.localeCompare(a.ts);
+          return tc !== 0 ? tc : (b.seq - a.seq);
         });
         body = `
+          <div class="side-section" style="padding-bottom:6px">
+            <span class="m" style="font-size:11.5px">Urutan kronologis &middot; <b>terbaru di atas</b></span>
+          </div>
           ${inc.closed ? `
             <div class="side-section">
               <b style="color:var(--g)">Kasus Selesai &middot; Segel Audit SHA-256:</b>
@@ -4508,7 +4598,7 @@ ${esc(inc.email_evidence.body)}
           <button type="button" class="${canRunAI ? '' : 'is-locked'}" data-instant-ai style="font-size:12px">${canRunAI ? '' : svgIcon(UI_ICONS.lock) + ' '}Jalankan Instan (Lewati Timer)</button>
           ${!canRunAI ? `<small class="m" style="font-size:11px">Perlu izin Investigasi AI.</small>` : ''}`;
       } else if (inc.run) {
-        footer = `<button type="button" data-skip-ai>Lewati Animasi Trace</button>`;
+        footer = `<button type="button" disabled style="opacity:0.7;cursor:wait">Sedang Memanggil Agen AI (${inc._elapsedSec || 0} dtk)...</button>`;
       } else {
         const nextGate = GATES_SPEC.find(g => !inc.done[g[0]]);
         const cCount = completedGateCount(inc);
@@ -4528,7 +4618,10 @@ ${esc(inc.email_evidence.body)}
 
       el.innerHTML = `
         <div class="side-tabs" role="tablist">
-          ${tabs.map(x => `<button type="button" class="${x === t ? 'active' : ''}" data-tab="${x}">${x}</button>`).join('')}
+          ${tabs.map(x => {
+            const locked = Boolean(inc.run) && x !== 'Ringkasan';
+            return `<button type="button" class="${x === t ? 'active' : ''}" data-tab="${x}"${locked ? ' disabled aria-disabled="true" title="Menunggu investigasi AI selesai..." style="opacity:0.42;cursor:not-allowed;color:var(--m)"' : ''}>${x}</button>`;
+          }).join('')}
         </div>
         <div class="side-body">${body}</div>
         <div class="side-footer">${footer}</div>`;
@@ -4536,13 +4629,65 @@ ${esc(inc.email_evidence.body)}
 
     const JELI_API_BASE = (window.location.protocol === 'file:' ? 'http://localhost:8000' : '');
 
+    function buildIncidentApiPayload(inc) {
+      const invoices = (inc.invoices || []).map(x => ({
+        invoice_id: String(x.invoice_id || ''),
+        vendor_name: String(x.vendor_name || ''),
+        amount: Math.round(Number(x.amount) || 0),
+        po_id: String(x.po_id || ''),
+        po_amount: Math.round(Number(x.po_amount) || 0),
+        gr_id: String(x.gr_id || ''),
+        gr_amount: Math.round(Number(x.gr_amount) || 0),
+        bank_account: String(x.bank_account || ''),
+        legacy_bank_account: x.legacy_bank_account || null,
+        bank_changed_days_ago: Math.max(0, Math.round(Number(x.bank_changed_days_ago) || 0)),
+        vendor_phone: x.vendor_phone || null,
+        vendor_registered_days: Math.max(0, Math.round(Number(x.vendor_registered_days) || 0)),
+        approver_id: x.approver_id || null,
+        approved_time: x.approved_time || null,
+        email_domain: x.email_domain || null,
+        official_domain: x.official_domain || null,
+        contract_id: x.contract_id || null
+      }));
+      const email_evidence = inc.email_evidence && inc.email_evidence.body
+        ? {
+            sender: String(inc.email_evidence.sender || 'unknown@external'),
+            target_bank: inc.email_evidence.target_bank || null,
+            body: String(inc.email_evidence.body || ''),
+            user_added: Boolean(inc.email_evidence.user_added),
+            prompt_injection_detected: detectInjectionPattern(inc.email_evidence.body)
+          }
+        : null;
+      const policy = {
+        company_id: String(policyConfig.company_id || TENANT.company_id || 'COMP-NLD-01'),
+        approval_limit: Math.round(Number(policyConfig.approval_limit) || 50000000),
+        near_threshold_pct: Number(policyConfig.near_threshold_pct) || 85,
+        bank_cooling_off_days: Math.round(Number(policyConfig.bank_cooling_off_days) || 14),
+        approval_velocity_minutes: Math.round(Number(policyConfig.approval_velocity_minutes) || 45),
+        new_supplier_days: Math.round(Number(policyConfig.new_supplier_days) || 30),
+        gr_tolerance: Math.round(Number(policyConfig.gr_tolerance) || 0)
+      };
+      return { run_id: inc.run_id, invoices, email_evidence, policy };
+    }
+
+    async function callInvestigateBackend(inc) {
+      const resp = await fetch(`${JELI_API_BASE}/api/incidents/${encodeURIComponent(inc.id)}/investigate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildIncidentApiPayload(inc))
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return await resp.json();
+    }
+
     async function callChallengerBackend(inc) {
+      const payload = buildIncidentApiPayload(inc);
       const resp = await fetch(`${JELI_API_BASE}/api/incidents/${encodeURIComponent(inc.id)}/challenge`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          run_id: inc.run_id,
-          prompt_injection_detected: Boolean(inc.email_evidence && inc.email_evidence.prompt_injection_detected)
+          ...payload,
+          prompt_injection_detected: Boolean(payload.email_evidence && payload.email_evidence.prompt_injection_detected)
         })
       });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -4550,11 +4695,12 @@ ${esc(inc.email_evidence.body)}
     }
 
     async function callVerifierBackend(inc) {
+      const payload = buildIncidentApiPayload(inc);
       const resp = await fetch(`${JELI_API_BASE}/api/incidents/${encodeURIComponent(inc.id)}/close`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          run_id: inc.run_id,
+          ...payload,
           closed_by_name: authUser?.name || 'User',
           closed_by_role: getRoleCode(),
           gates: {
@@ -4569,50 +4715,57 @@ ${esc(inc.email_evidence.body)}
       return await resp.json();
     }
 
-    function advanceAgent() {
-      const inc = getActiveIncident();
-      if (!inc) { clearInterval(timer); return; }
-      inc.stage++;
-      const idx = inc.stage - 1;
-      const now = new Date().toLocaleTimeString('id-ID');
-      const traceItems = [
-        ['Agen Pemeriksa (gemini-2.5-flash)', `TOOL_CALL detect_entity_links() & run_policy_checks() → ${inc.failed_count} temuan berisiko${inc.email_evidence?.user_added ? '; teks email diamankan sebagai bukti teks biasa' : ''}.`],
-        ['Agen Pembanding (challenger)', `Memanggil backend API Challenger untuk ${inc.id}...`],
-        ['Agen Penyelesaian (gemini-2.5-flash)', `TOOL_CALL calculate_exposure() → Nilai Berisiko ${rp(inc.exposure_total)}, Selisih ${rp(inc.shortfall_total)}. Mengusulkan katalog tindakan tetap → Menunggu Izin.`]
-      ];
-      if (idx === 1) {
-        const placeholder = [now, 'Agen Pembanding (API)', `Menghubungi backend /api/incidents/${inc.id}/challenge...`];
-        inc.traces.unshift(placeholder);
-        callChallengerBackend(inc).then(out => {
-          const ts = new Date().toLocaleTimeString('id-ID');
-          inc.contract_verified = Boolean(out.contract_verified);
-          inc.traces.unshift([ts, `Agen Pembanding (${out.model_used})`, `[${out.verdict}] ${out.summary}`]);
-          if (Array.isArray(out.traces)) {
-            out.traces.filter(t => t.action_type === 'TOOL_CALL').reverse().forEach(t => {
-              inc.traces.unshift([t.timestamp || ts, t.agent || 'Challenge Agent', t.message]);
-            });
-          }
-          addAuditLog(`Challenge Agent (${out.model_used})`, out.verdict, out.summary);
-          persistActiveBatchToWorkspace();
-          updateWorkspacePartial();
-        }).catch(() => {
-          const ts = new Date().toLocaleTimeString('id-ID');
-          inc.traces.unshift([ts, 'Agen Pembanding (simulasi lokal)', `TOOL_CALL verify_framework_agreement() → ${inc.contract_verified ? 'True' : 'False'}. Backend belum aktif, menampilkan simulasi lokal.`]);
-          persistActiveBatchToWorkspace();
-          updateWorkspacePartial();
-        });
-      } else if (traceItems[idx]) {
-        inc.traces.unshift([now, traceItems[idx][0], traceItems[idx][1]]);
+    function applyInvestigationBackendResult(inc, apiRes) {
+      if (!inc || !apiRes) return;
+      inc.aiResult = {
+        investigator: apiRes.investigator || null,
+        challenger: apiRes.challenger || null,
+        resolver: apiRes.resolver || null
+      };
+      if (apiRes.challenger) {
+        inc.contract_verified = Boolean(apiRes.challenger.contract_verified);
       }
-      inc.cost = (inc.stage * 230) + 520;
-      inc.agent = inc.stage < 3 ? inc.stage : -1;
-      if (inc.stage >= 3) {
-        inc.run = 0;
-        clearInterval(timer);
-        if (inc.tab === 'Ringkasan') inc.tab = 'Debat';
+      // Bersihkan placeholder sementara sebelum memasukkan trace nyata dari backend
+      inc.traces = (inc.traces || []).filter(tr => !String(tr[1] || '').includes('(API)'));
+      const existingKeys = new Set(inc.traces.map(tr => `${normTs(tr[0])}|${tr[1]}|${tr[2]}`));
+      const tsFallback = fmtTs();
+      if (Array.isArray(apiRes.all_traces)) {
+        apiRes.all_traces.forEach(t => {
+          const ts = normTs(t.timestamp || tsFallback);
+          const who = `${t.agent || 'Agent'}${t.model ? ` (${t.model})` : ''}`;
+          const msg = String(t.message || '');
+          const k = `${ts}|${who}|${msg}`;
+          if (!existingKeys.has(k)) {
+            existingKeys.add(k);
+            inc.traces.unshift([ts, who, msg, ++_logSeq]);
+          }
+        });
+      }
+      if (apiRes.investigator) {
+        addAuditLog('Investigator Agent', `RISK_${apiRes.investigator.risk_level}`, apiRes.investigator.summary);
+      }
+      if (apiRes.challenger) {
+        addAuditLog(`Challenge Agent (${apiRes.challenger.model_used})`, apiRes.challenger.verdict, apiRes.challenger.summary);
+      }
+      if (apiRes.resolver) {
+        addAuditLog('Resolver Agent', apiRes.resolver.status, apiRes.resolver.summary);
       }
       persistActiveBatchToWorkspace();
       updateWorkspacePartial();
+    }
+
+    function advanceAgent() {
+      const inc = getActiveIncident();
+      if (!inc || !inc.run) { clearInterval(timer); return; }
+      inc._elapsedSec = Math.max(0, Math.round((Date.now() - (inc._apiStartedAt || Date.now())) / 1000));
+      // Selama backend masih berjalan, sikluskan indikator agen aktif tanpa menutup panel lebih awal
+      if (inc._apiPending) {
+        inc.agent = (inc._elapsedSec < 5) ? 0 : (inc._elapsedSec < 12) ? 1 : 2;
+        inc.stage = inc.agent;
+        updateWorkspacePartial();
+        return;
+      }
+      clearInterval(timer);
     }
 
     function startAiFlow(instant = false) {
@@ -4624,17 +4777,57 @@ ${esc(inc.email_evidence.body)}
         return;
       }
       const inc = getActiveIncident();
-      if (!inc || inc.stage || inc.run) return;
+      if (!inc || inc.stage >= 3 || inc.run) return;
       inc.run = 1;
       inc.agent = 0;
-      inc.traces.unshift([new Date().toLocaleTimeString('id-ID'), 'Investigator Agent', `PLAN: Memulai investigasi ${inc.id} (${inc.invoices.map(x => x.invoice_id).join(', ')}) pada ${inc.run_id}.`]);
-      addAuditLog(`${authUser.name} (${getRoleCode()})`, 'START_INVESTIGATION', `Menjalankan 4 Agen AI pada ${inc.id}.`);
-      if (instant) {
-        while (inc.run) advanceAgent();
-        return;
-      }
+      inc.stage = 0;
+      inc.tab = 'Ringkasan';
+      inc._apiPending = true;
+      inc._apiStartedAt = Date.now();
+      inc._elapsedSec = 0;
+      inc._apiResultReady = null;
+      inc._apiFallback = false;
+      inc.traces.unshift([fmtTs(), 'Orchestrator (API)', `PLAN: Memulai pipeline 4 agen pada ${inc.id} (${inc.invoices.map(x => x.invoice_id).join(', ')}) — run ${inc.run_id}.`, ++_logSeq]);
+      addAuditLog(`${authUser.name} (${getRoleCode()})`, 'START_INVESTIGATION', `Menjalankan pipeline 4 Agen AI pada ${inc.id}.`);
       updateWorkspacePartial();
-      timer = setInterval(advanceAgent, 2600);
+
+      clearInterval(timer);
+      if (!instant) {
+        timer = setInterval(advanceAgent, 1000);
+      }
+
+      inc._apiPromise = callInvestigateBackend(inc)
+        .then(apiRes => {
+          clearInterval(timer);
+          inc._apiPending = false;
+          inc._apiResultReady = apiRes;
+          inc.stage = 3;
+          inc.agent = -1;
+          inc.run = 0;
+          inc.cost = 1210;
+          if (inc.tab === 'Ringkasan') inc.tab = 'Debat';
+          applyInvestigationBackendResult(inc, apiRes);
+          showToast('Investigasi 3 Agen AI selesai (backend live).');
+          return apiRes;
+        })
+        .catch(() => {
+          clearInterval(timer);
+          inc._apiPending = false;
+          inc._apiFallback = true;
+          inc.stage = 3;
+          inc.agent = -1;
+          inc.run = 0;
+          inc.cost = 1210;
+          const ts = new Date().toLocaleTimeString('id-ID');
+          inc.traces = (inc.traces || []).filter(tr => !String(tr[1] || '').includes('(API)'));
+          inc.traces.unshift([ts, 'Agen Penyelesaian (simulasi lokal)', `TOOL_CALL calculate_exposure() → Nilai Berisiko ${rp(inc.exposure_total)}, Selisih ${rp(inc.shortfall_total)}. Menunggu Izin (akses dana AI: Rp0).`]);
+          inc.traces.unshift([ts, 'Agen Pembanding (simulasi lokal)', `TOOL_CALL verify_framework_agreement_tool() → ${inc.contract_verified ? 'True' : 'False'}. Backend belum aktif, menampilkan simulasi lokal.`]);
+          inc.traces.unshift([ts, 'Agen Pemeriksa (simulasi lokal)', `TOOL_CALL get_cluster_invoices, run_policy_checks, inspect_email_evidence → ${inc.failed_count} aturan gagal.`]);
+          if (inc.tab === 'Ringkasan') inc.tab = 'Debat';
+          persistActiveBatchToWorkspace();
+          updateWorkspacePartial();
+          showToast('Backend belum aktif — menampilkan simulasi lokal.');
+        });
     }
 
     /* =========================================================
@@ -5232,8 +5425,8 @@ ${esc(inc.email_evidence.body)}
       }
       else if ('startAi' in d) startAiFlow(false);
       else if ('instantAi' in d) startAiFlow(true);
-      else if ('skipAi' in d) { const inc = getActiveIncident(); while (inc && inc.run) advanceAgent(); }
-      else if (d.tab) { const inc = getActiveIncident(); if (inc) { inc.tab = d.tab; updateWorkspacePartial(); } }
+      else if ('skipAi' in d) { /* Ditunggu otomatis hingga respons backend /investigate selesai */ }
+      else if (d.tab) { const inc = getActiveIncident(); if (inc && (!inc.run || d.tab === 'Ringkasan')) { inc.tab = d.tab; updateWorkspacePartial(); } }
       else if (d.src) { const inc = getActiveIncident(); if (inc) openEvidenceModal(inc, d.src); }
       else if (d.n) { const inc = getActiveIncident(); if (inc) { inc.sel = d.n; inc.tab = 'Ringkasan'; updateWorkspacePartial(); } }
       else if ('clearSel' in d) { const inc = getActiveIncident(); if (inc) { inc.sel = null; updateWorkspacePartial(); } }

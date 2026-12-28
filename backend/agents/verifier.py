@@ -11,7 +11,7 @@ Tool yang diikat (`VERIFIER_TOOLS`):
 
 Environment variable yang didukung:
 - `GEMINI_API_KEY` — API key Google AI Studio
-- `VERIFIER_MODEL` — default `gemini-2.5-flash`
+- `VERIFIER_MODEL` — default `gemini-3.5-flash-lite`
 - `AUDIT_WEBHOOK_URL` — opsional, jika kosong maka dicatat ke log audit lokal
 """
 
@@ -21,6 +21,7 @@ import json
 import os
 from typing import Any, Dict, List, Optional
 
+from backend.agents._gemini_helper import call_gemini_with_retry
 from backend.schemas import (
     TraceItem,
     VerifierInput,
@@ -35,7 +36,7 @@ from backend.tools import (
 )
 
 AGENT_NAME = "Verification Agent"
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 FALLBACK_MODEL = "fallback-rule-engine"
 
 _SYSTEM_PROMPT = """Kamu adalah Verification Agent (Agen Verifikasi Akhir) dalam sistem audit Jeli.
@@ -81,8 +82,9 @@ def _generate_summary_with_gemini(
 
     try:
         client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
-            model=model_name,
+        response, _used_model = call_gemini_with_retry(
+            client=client,
+            primary_model=model_name,
             contents=(
                 "Ringkas hasil verifikasi penutupan kasus berikut dalam 2-3 kalimat:\n"
                 + json.dumps(payload, ensure_ascii=False, indent=2)
