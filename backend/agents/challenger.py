@@ -116,11 +116,29 @@ _TOOL_REGISTRY = {
 }
 
 
+def _resolve_api_keys() -> List[str]:
+    """Kumpulkan daftar API key Groq/OpenAI-compatible unik sesuai prioritas."""
+    keys: List[str] = []
+    for var in (
+        "CHALLENGER_API_KEY",
+        "GROQ_API_KEY",
+        "CHALLENGER_API_KEY_BACKUP",
+        "GROQ_API_KEY_BACKUP",
+    ):
+        val = os.getenv(var, "").strip()
+        if val and val not in keys:
+            keys.append(val)
+    for var in ("CHALLENGER_API_KEYS", "GROQ_API_KEYS"):
+        for raw in os.getenv(var, "").split(","):
+            val = raw.strip()
+            if val and val not in keys:
+                keys.append(val)
+    return keys
+
+
 def _resolve_config(model_override: Optional[str] = None) -> Tuple[str, str, str]:
-    api_key = (
-        os.getenv("CHALLENGER_API_KEY", "").strip()
-        or os.getenv("GROQ_API_KEY", "").strip()
-    )
+    keys = _resolve_api_keys()
+    api_key = keys[0] if keys else ""
     base_url = os.getenv("CHALLENGER_BASE_URL", DEFAULT_BASE_URL).strip() or DEFAULT_BASE_URL
     model = (
         (model_override or "").strip()
@@ -415,10 +433,11 @@ def run_challenger(
     belum terpasang, atau terjadi error API saat runtime, otomatis beralih ke
     mode fallback lokal deterministik yang tetap mengeksekusi tool nyata.
     """
-    api_key, base_url, resolved_model = _resolve_config(model)
+    api_keys = _resolve_api_keys()
+    _, base_url, resolved_model = _resolve_config(model)
     traces: List[TraceItem] = []
 
-    if not api_key:
+    if not api_keys:
         return _run_deterministic_fallback(
             input_data, traces, reason="CHALLENGER_API_KEY/GROQ_API_KEY belum diset"
         )
@@ -430,13 +449,17 @@ def run_challenger(
             input_data, traces, reason="paket 'openai' belum terpasang"
         )
 
-    client = OpenAI(api_key=api_key, base_url=base_url, timeout=25.0, max_retries=1)
+    clients_by_key: Dict[str, Any] = {
+        k: OpenAI(api_key=k, base_url=base_url, timeout=25.0, max_retries=1)
+        for k in api_keys
+    }
     backup_model = os.getenv("CHALLENGER_BACKUP_MODEL", DEFAULT_BACKUP_MODEL).strip()
     model_candidates: List[str] = [resolved_model]
     if "api.groq.com" in base_url.lower() and backup_model and backup_model != resolved_model:
         model_candidates.append(backup_model)
 
-    def _run_with_model(active_model: str) -> ChallengerOutput:
+    def _run_with_model(active_key: str, active_model: str) -> ChallengerOutput:
+        client = clients_by_key[active_key]
         messages: List[Dict[str, Any]] = [
             {"role": "system", "content": _SYSTEM_PROMPT},
             {"role": "user", "content": _build_user_prompt(input_data)},
@@ -543,15 +566,20 @@ def run_challenger(
                     ),
                 },
             ]
-            # Jika tahap sintesis akhir kena 429/timeout, cukup ulangi sintesisnya di backup_model
+            # Jika tahap sintesis akhir kena 429/timeout/auth, coba backup key / backup model
             # tanpa mengulang 6 tool call yang sudah selesai!
-            synth_candidates = [active_model] + [
-                m for m in model_candidates if m != active_model
+            synth_attempts: List[Tuple[str, str]] = [
+                (k, active_model) for k in api_keys
             ]
+            for bm in model_candidates:
+                if bm != active_model:
+                    for k in api_keys:
+                        synth_attempts.append((k, bm))
+
             synth_exc: Optional[Exception] = None
-            for s_idx, s_model in enumerate(synth_candidates):
+            for s_idx, (s_key, s_model) in enumerate(synth_attempts):
                 try:
-                    synth_resp = client.chat.completions.create(
+                    synth_resp = clients_by_key[s_key].chat.completions.create(
                         model=s_model,
                         messages=synth_messages,
                         response_format={"type": "json_object"},
@@ -564,9 +592,21 @@ def run_challenger(
                     synth_exc = exc
                     err_txt = str(exc).lower()
                     is_retryable = any(
-                        m in err_txt for m in ("429", "rate limit", "timeout", "timed out", "503", "unavailable")
+                        m in err_txt
+                        for m in (
+                            "429",
+                            "rate limit",
+                            "quota",
+                            "401",
+                            "403",
+                            "timeout",
+                            "timed out",
+                            "503",
+                            "unavailable",
+                        )
                     )
-                    if is_retryable and s_idx + 1 < len(synth_candidates):
+                    if is_retryable and s_idx + 1 < len(synth_attempts):
+                        next_model = synth_attempts[s_idx + 1][1]
                         traces.append(
                             make_trace(
                                 agent=AGENT_NAME,
@@ -574,7 +614,7 @@ def run_challenger(
                                 action_type="PLAN",
                                 message=(
                                     f"Sintesis akhir {s_model} terkendala ({exc}). "
-                                    f"Menyelesaikan sintesis dengan {synth_candidates[s_idx + 1]} tanpa mengulang tool call."
+                                    f"Menyelesaikan sintesis dengan {next_model} tanpa mengulang tool call."
                                 ),
                             )
                         )
@@ -622,17 +662,32 @@ def run_challenger(
             traces=traces,
         )
 
+    run_attempts: List[Tuple[str, str]] = [
+        (k, m) for m in model_candidates for k in api_keys
+    ]
     last_exc: Optional[Exception] = None
-    for idx, candidate_model in enumerate(model_candidates):
+    for idx, (candidate_key, candidate_model) in enumerate(run_attempts):
         try:
-            return _run_with_model(candidate_model)
+            return _run_with_model(candidate_key, candidate_model)
         except Exception as exc:  # pragma: no cover - fallback defensif untuk demo/jaringan
             last_exc = exc
             err_txt = str(exc).lower()
             is_retryable = any(
-                m in err_txt for m in ("429", "rate limit", "timeout", "timed out", "503", "unavailable")
+                m in err_txt
+                for m in (
+                    "429",
+                    "rate limit",
+                    "quota",
+                    "401",
+                    "403",
+                    "timeout",
+                    "timed out",
+                    "503",
+                    "unavailable",
+                )
             )
-            if is_retryable and idx + 1 < len(model_candidates):
+            if is_retryable and idx + 1 < len(run_attempts):
+                next_model = run_attempts[idx + 1][1]
                 traces.append(
                     make_trace(
                         agent=AGENT_NAME,
@@ -640,7 +695,7 @@ def run_challenger(
                         action_type="PLAN",
                         message=(
                             f"Model {candidate_model} terkendala ({exc}). "
-                            f"Beralih ke model cadangan {model_candidates[idx + 1]}."
+                            f"Beralih ke percobaan cadangan ({next_model})."
                         ),
                     )
                 )

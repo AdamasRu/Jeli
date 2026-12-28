@@ -21,7 +21,10 @@ import json
 import os
 from typing import Any, Dict, List, Optional
 
-from backend.agents._gemini_helper import call_gemini_with_retry
+from backend.agents._gemini_helper import (
+    call_gemini_with_key_failover,
+    resolve_gemini_api_keys,
+)
 from backend.schemas import (
     TraceItem,
     VerifierInput,
@@ -71,8 +74,8 @@ def _generate_summary_with_gemini(
     model_name: str,
 ) -> Optional[str]:
     """Opsional: susun narasi penutupan kasus menggunakan Gemini jika API key tersedia."""
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
+    api_keys = resolve_gemini_api_keys("VERIFIER_API_KEY")
+    if not api_keys:
         return None
     try:
         from google import genai  # type: ignore
@@ -81,9 +84,9 @@ def _generate_summary_with_gemini(
         return None
 
     try:
-        client = genai.Client(api_key=api_key)
-        response, _used_model = call_gemini_with_retry(
-            client=client,
+        response, _used_model = call_gemini_with_key_failover(
+            genai_mod=genai,
+            api_keys=api_keys,
             primary_model=model_name,
             contents=(
                 "Ringkas hasil verifikasi penutupan kasus berikut dalam 2-3 kalimat:\n"
@@ -116,7 +119,7 @@ def run_verifier(
         or os.getenv("VERIFIER_MODEL", DEFAULT_MODEL).strip()
         or DEFAULT_MODEL
     )
-    has_gemini = bool(os.getenv("GEMINI_API_KEY", "").strip())
+    has_gemini = bool(resolve_gemini_api_keys("VERIFIER_API_KEY"))
     active_model = resolved_model if has_gemini else FALLBACK_MODEL
 
     inc_id = input_data.incident.incident_id

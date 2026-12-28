@@ -1,18 +1,28 @@
-"""Helper panggilan Gemini dengan auto-retry error sementara & model cadangan.
+"""Helper panggilan Gemini dengan pemisahan API key per sub-agen, failover, & retry.
 
-Menangani lonjakan trafik sesaat (`503 UNAVAILABLE`, `429 RESOURCE_EXHAUSTED`,
-`overloaded`) dan error `404 NOT_FOUND` dengan mencoba ulang model utama
-sebelum beralih ke model Gemini Flash cadangan.
+Mendukung:
+1. API key khusus per sub-agen (`INVESTIGATOR_API_KEY`, `RESOLVER_API_KEY`, `VERIFIER_API_KEY`)
+   agar kuota free tier RPM/RPD tidak saling berebut bila memakai akun Google berbeda.
+2. Fallback otomatis ke `GEMINI_API_KEY`, `GEMINI_API_KEY_BACKUP`, `GEMINI_API_KEYS` (dipisah koma),
+   serta key milik sub-agen Gemini lain jika key utama kena `429`/`503`/`401`/`403`/kuota habis.
+3. Auto-retry singkat & fallback model cadangan (`gemini-3.5-flash`, `gemini-3.1-flash-lite`).
 """
 
 from __future__ import annotations
 
+import os
 import time
-from typing import Any, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 BACKUP_GEMINI_MODELS: Tuple[str, ...] = (
     "gemini-3.5-flash",
     "gemini-3.1-flash-lite",
+)
+
+_PER_AGENT_KEY_VARS: Tuple[str, ...] = (
+    "INVESTIGATOR_API_KEY",
+    "RESOLVER_API_KEY",
+    "VERIFIER_API_KEY",
 )
 
 _RETRYABLE_MARKERS = (
@@ -23,6 +33,16 @@ _RETRYABLE_MARKERS = (
     "OVERLOADED",
     "HIGH DEMAND",
     "TRY AGAIN LATER",
+)
+
+_FAILOVER_MARKERS = (
+    *_RETRYABLE_MARKERS,
+    "QUOTA",
+    "401",
+    "403",
+    "API_KEY_INVALID",
+    "PERMISSION_DENIED",
+    "INVALID API KEY",
 )
 
 _NOT_FOUND_MARKERS = (
@@ -37,9 +57,35 @@ def _is_transient_error(exc: Exception) -> bool:
     return any(m in msg for m in _RETRYABLE_MARKERS)
 
 
+def _is_key_failover_error(exc: Exception) -> bool:
+    msg = str(exc).upper()
+    return any(m in msg for m in _FAILOVER_MARKERS)
+
+
 def _is_not_found_error(exc: Exception) -> bool:
     msg = str(exc).upper()
     return any(m in msg for m in _NOT_FOUND_MARKERS)
+
+
+def _append_unique(target: List[str], value: str) -> None:
+    cleaned = value.strip()
+    if cleaned and cleaned not in target:
+        target.append(cleaned)
+
+
+def resolve_gemini_api_keys(primary_env_var: str = "") -> List[str]:
+    """Kumpulkan daftar API key Gemini unik sesuai urutan prioritas untuk sub-agen."""
+    keys: List[str] = []
+    if primary_env_var:
+        _append_unique(keys, os.getenv(primary_env_var, ""))
+    _append_unique(keys, os.getenv("GEMINI_API_KEY", ""))
+    _append_unique(keys, os.getenv("GEMINI_API_KEY_BACKUP", ""))
+    for raw in os.getenv("GEMINI_API_KEYS", "").split(","):
+        _append_unique(keys, raw)
+    for var in _PER_AGENT_KEY_VARS:
+        if var != primary_env_var:
+            _append_unique(keys, os.getenv(var, ""))
+    return keys
 
 
 def call_gemini_with_retry(
@@ -95,3 +141,49 @@ def call_gemini_with_retry(
     if last_exc is not None:
         raise last_exc
     raise RuntimeError("Gagal memanggil Gemini API tanpa detail error.")
+
+
+def call_gemini_with_key_failover(
+    genai_mod: Any,
+    api_keys: List[str],
+    primary_model: str,
+    contents: Any,
+    config: Any,
+    max_retries_primary: int = 1,
+    backup_models: Tuple[str, ...] = BACKUP_GEMINI_MODELS,
+    clients_cache: Optional[Dict[str, Any]] = None,
+) -> Tuple[Any, str]:
+    """Panggil Gemini melintasi beberapa API key (beda akun) dengan failover otomatis.
+
+    Jika key pertama kena 429/kuota/503/401/403, otomatis berpindah ke key berikutnya.
+    """
+    if not api_keys:
+        raise ValueError("Tidak ada GEMINI_API_KEY yang tersedia.")
+
+    cache = clients_cache if clients_cache is not None else {}
+    retries = max_retries_primary if len(api_keys) > 1 else max(2, max_retries_primary)
+    last_exc: Exception | None = None
+
+    for idx, key in enumerate(api_keys):
+        client = cache.get(key)
+        if client is None:
+            client = genai_mod.Client(api_key=key)
+            cache[key] = client
+        try:
+            return call_gemini_with_retry(
+                client=client,
+                primary_model=primary_model,
+                contents=contents,
+                config=config,
+                max_retries_primary=retries,
+                backup_models=backup_models,
+            )
+        except Exception as exc:
+            last_exc = exc
+            if _is_key_failover_error(exc) and idx + 1 < len(api_keys):
+                continue
+            raise
+
+    if last_exc is not None:
+        raise last_exc
+    raise RuntimeError("Gagal memanggil seluruh API key Gemini.")

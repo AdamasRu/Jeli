@@ -7,6 +7,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from backend.agents._gemini_helper import (
+    call_gemini_with_key_failover,
+    resolve_gemini_api_keys,
+)
+from backend.agents.challenger import _resolve_api_keys as resolve_challenger_api_keys
 from backend.orchestrator import run_close_pipeline, run_investigation_pipeline
 from backend.rules import evaluate_cluster_rules
 from backend.schemas import (
@@ -38,8 +43,17 @@ class TestOrchestrator(unittest.TestCase):
             os.environ,
             {
                 "GEMINI_API_KEY": "",
+                "GEMINI_API_KEY_BACKUP": "",
+                "GEMINI_API_KEYS": "",
+                "INVESTIGATOR_API_KEY": "",
+                "RESOLVER_API_KEY": "",
+                "VERIFIER_API_KEY": "",
                 "GROQ_API_KEY": "",
+                "GROQ_API_KEY_BACKUP": "",
+                "GROQ_API_KEYS": "",
                 "CHALLENGER_API_KEY": "",
+                "CHALLENGER_API_KEY_BACKUP": "",
+                "CHALLENGER_API_KEYS": "",
                 "AUDIT_WEBHOOK_URL": "",
             },
             clear=False,
@@ -204,6 +218,76 @@ class TestOrchestrator(unittest.TestCase):
         hist = get_vendor_history("CV Sumber Jaya")
         self.assertTrue(hist["found"])
         self.assertEqual(hist["invoice_count"], 1)
+
+    def test_resolve_gemini_api_keys_priority_and_dedup(self) -> None:
+        with patch.dict(
+            os.environ,
+            {
+                "INVESTIGATOR_API_KEY": "key-inv",
+                "RESOLVER_API_KEY": "key-res",
+                "VERIFIER_API_KEY": "key-ver",
+                "GEMINI_API_KEY": "key-default",
+                "GEMINI_API_KEY_BACKUP": "key-inv",
+                "GEMINI_API_KEYS": "key-list-1, key-res, key-list-2",
+            },
+            clear=False,
+        ):
+            inv_keys = resolve_gemini_api_keys("INVESTIGATOR_API_KEY")
+            res_keys = resolve_gemini_api_keys("RESOLVER_API_KEY")
+            self.assertEqual(
+                inv_keys,
+                ["key-inv", "key-default", "key-list-1", "key-res", "key-list-2", "key-ver"],
+            )
+            self.assertEqual(res_keys[0], "key-res")
+            self.assertIn("key-inv", res_keys)
+
+    def test_challenger_resolve_api_keys_priority_and_dedup(self) -> None:
+        with patch.dict(
+            os.environ,
+            {
+                "CHALLENGER_API_KEY": "g-primary",
+                "GROQ_API_KEY": "g-groq-1",
+                "GROQ_API_KEY_BACKUP": "g-groq-2",
+                "CHALLENGER_API_KEYS": "g-groq-1, g-extra",
+            },
+            clear=False,
+        ):
+            keys = resolve_challenger_api_keys()
+            self.assertEqual(keys, ["g-primary", "g-groq-1", "g-groq-2", "g-extra"])
+
+    def test_gemini_key_failover_switches_to_backup_key_on_429(self) -> None:
+        calls = []
+
+        class _FakeModels:
+            def __init__(self, key: str) -> None:
+                self.key = key
+
+            def generate_content(self, model: str, contents, config):
+                calls.append((self.key, model))
+                if self.key == "bad-key":
+                    raise RuntimeError("429 RESOURCE_EXHAUSTED: quota exceeded")
+                return type("Resp", (), {"text": "OK"})()
+
+        class _FakeClient:
+            def __init__(self, api_key: str) -> None:
+                self.models = _FakeModels(api_key)
+
+        class _FakeGenai:
+            Client = _FakeClient
+
+        with patch("backend.agents._gemini_helper.time.sleep", return_value=None):
+            resp, used_model = call_gemini_with_key_failover(
+                genai_mod=_FakeGenai,
+                api_keys=["bad-key", "good-key"],
+                primary_model="gemini-3.5-flash-lite",
+                contents="ping",
+                config={},
+                max_retries_primary=0,
+            )
+        self.assertEqual(resp.text, "OK")
+        self.assertEqual(used_model, "gemini-3.5-flash-lite")
+        self.assertTrue(any(k == "bad-key" for k, _ in calls))
+        self.assertEqual(calls[-1], ("good-key", "gemini-3.5-flash-lite"))
 
 
 if __name__ == "__main__":

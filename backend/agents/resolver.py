@@ -26,7 +26,10 @@ import os
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from backend.agents._gemini_helper import call_gemini_with_retry
+from backend.agents._gemini_helper import (
+    call_gemini_with_key_failover,
+    resolve_gemini_api_keys,
+)
 from backend.rules import format_rp
 from backend.schemas import (
     IncidentContext,
@@ -92,7 +95,8 @@ def _sync_incident_to_store(incident: IncidentContext) -> None:
 
 
 def _resolve_config(model_override: Optional[str] = None) -> Tuple[str, str]:
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    keys = resolve_gemini_api_keys("RESOLVER_API_KEY")
+    api_key = keys[0] if keys else ""
     model = (
         (model_override or "").strip()
         or os.getenv("RESOLVER_MODEL", DEFAULT_MODEL).strip()
@@ -477,12 +481,13 @@ def run_resolver(
     inc_id = inc.incident_id
     _sync_incident_to_store(inc)
 
-    api_key, resolved_model = _resolve_config(model)
+    api_keys = resolve_gemini_api_keys("RESOLVER_API_KEY")
+    _, resolved_model = _resolve_config(model)
     traces: List[TraceItem] = []
 
-    if not api_key:
+    if not api_keys:
         return _run_deterministic_fallback(
-            input_data, traces, reason="GEMINI_API_KEY belum diset"
+            input_data, traces, reason="RESOLVER_API_KEY/GEMINI_API_KEY belum diset"
         )
 
     try:
@@ -493,7 +498,7 @@ def run_resolver(
             input_data, traces, reason="paket 'google-genai' belum terpasang"
         )
 
-    client = genai.Client(api_key=api_key)
+    clients_cache: Dict[str, Any] = {}
     config = types.GenerateContentConfig(
         system_instruction=_SYSTEM_PROMPT,
         tools=_build_gemini_tools(types),
@@ -525,11 +530,13 @@ def run_resolver(
 
     try:
         for _ in range(max_tool_turns):
-            response, active_model = call_gemini_with_retry(
-                client=client,
+            response, active_model = call_gemini_with_key_failover(
+                genai_mod=genai,
+                api_keys=api_keys,
                 primary_model=active_model,
                 contents=contents,
                 config=config,
+                clients_cache=clients_cache,
             )
             function_calls = getattr(response, "function_calls", None) or []
 
@@ -569,14 +576,16 @@ def run_resolver(
                     ],
                 )
             )
-            synth_resp, active_model = call_gemini_with_retry(
-                client=client,
+            synth_resp, active_model = call_gemini_with_key_failover(
+                genai_mod=genai,
+                api_keys=api_keys,
                 primary_model=active_model,
                 contents=contents,
                 config=types.GenerateContentConfig(
                     system_instruction=_SYSTEM_PROMPT,
                     temperature=0.1,
                 ),
+                clients_cache=clients_cache,
             )
             final_text = (getattr(synth_resp, "text", None) or "").strip()
 

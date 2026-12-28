@@ -33,7 +33,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from backend.agents.challenger import run_challenger
+from backend.agents._gemini_helper import resolve_gemini_api_keys
+from backend.agents.challenger import _resolve_api_keys as resolve_challenger_api_keys, run_challenger
 from backend.orchestrator import (
     run_close_pipeline,
     run_investigation_pipeline,
@@ -277,15 +278,22 @@ def _make_stub_investigator(
 def health() -> Dict[str, Any]:
     _seed_store_if_empty()
     store = get_store()
+    inv_keys = resolve_gemini_api_keys("INVESTIGATOR_API_KEY")
+    res_keys = resolve_gemini_api_keys("RESOLVER_API_KEY")
+    ver_keys = resolve_gemini_api_keys("VERIFIER_API_KEY")
+    ch_keys = resolve_challenger_api_keys()
     return {
         "status": "ok",
         "orchestrator": "deterministic_pipeline",
         "incidents_loaded": list(store.incidents.keys()),
-        "groq_key_configured": bool(
-            os.getenv("CHALLENGER_API_KEY", "").strip()
-            or os.getenv("GROQ_API_KEY", "").strip()
-        ),
-        "gemini_key_configured": bool(os.getenv("GEMINI_API_KEY", "").strip()),
+        "groq_key_configured": bool(ch_keys),
+        "gemini_key_configured": bool(inv_keys or res_keys or ver_keys),
+        "investigator_key_configured": bool(inv_keys),
+        "challenger_key_configured": bool(ch_keys),
+        "resolver_key_configured": bool(res_keys),
+        "verifier_key_configured": bool(ver_keys),
+        "gemini_unique_keys_count": len(set(inv_keys + res_keys + ver_keys)),
+        "challenger_unique_keys_count": len(set(ch_keys)),
         "investigator_model": os.getenv("INVESTIGATOR_MODEL", "gemini-3.5-flash-lite"),
         "challenger_model": os.getenv("CHALLENGER_MODEL", "openai/gpt-oss-120b"),
         "resolver_model": os.getenv("RESOLVER_MODEL", "gemini-3.5-flash-lite"),
