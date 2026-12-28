@@ -1,0 +1,11 @@
+# Environment variables & secrets (JANGAN commit API key)
+.env
+.env.*
+!.env.example
+
+# Python cache & virtual environment
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/

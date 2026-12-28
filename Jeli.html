@@ -2865,6 +2865,9 @@
           stage: inc.stage,
           closed: inc.closed,
           done: { ...inc.done },
+          traces: Array.isArray(inc.traces) ? inc.traces.slice(0, 120) : [],
+          contract_verified: Boolean(inc.contract_verified),
+          cost: Number(inc.cost || 0),
           manual_escalation: Boolean(inc.manual_escalation)
         }));
       } else {
@@ -2894,7 +2897,20 @@
         currentBatch = runDeterministicScreening(savedBatch.invoices, savedBatch.run_id, pendingEmailDraft);
         (ws.cases || []).forEach(sc => {
           const inc = currentBatch.incidents.find(i => i.id === sc.id);
-          if (inc) { inc.done = { ...inc.done, ...sc.done }; inc.closed = sc.closed || inc.closed; }
+          if (inc) {
+            inc.done = { ...inc.done, ...sc.done };
+            inc.closed = sc.closed || inc.closed;
+            inc.stage = Number(sc.stage || 0);
+            if (Array.isArray(sc.traces) && sc.traces.length) {
+              inc.traces = sc.traces.map(t => Array.isArray(t) ? [...t] : t);
+            }
+            if (typeof sc.contract_verified === 'boolean') {
+              inc.contract_verified = sc.contract_verified;
+            }
+            if (typeof sc.cost === 'number') {
+              inc.cost = sc.cost;
+            }
+          }
         });
         activeIncId = currentBatch.incidents[0]?.id || null;
       } else if (ws.hasDemoData) {
@@ -3438,8 +3454,8 @@
       ],
       [
         'Agen Pembanding',
-        'Critic · claude-3-5-sonnet (Beda Model)',
-        'verify_framework_agreement()',
+        'Critic · openai/gpt-oss-120b (Beda Model)',
+        'verify_framework_agreement_tool, get_vendor_history',
         inc => `Kontrak aktif: ${inc.contract_verified ? 'Ada' : 'Tidak ada'}`,
         'Berperan sebagai penguji tandingan dari model AI berbeda untuk mencari alasan bisnis yang sah di data kontrak payung perusahaan.'
       ],
@@ -4518,6 +4534,41 @@ ${esc(inc.email_evidence.body)}
         <div class="side-footer">${footer}</div>`;
     }
 
+    const JELI_API_BASE = (window.location.protocol === 'file:' ? 'http://localhost:8000' : '');
+
+    async function callChallengerBackend(inc) {
+      const resp = await fetch(`${JELI_API_BASE}/api/incidents/${encodeURIComponent(inc.id)}/challenge`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          run_id: inc.run_id,
+          prompt_injection_detected: Boolean(inc.email_evidence && inc.email_evidence.prompt_injection_detected)
+        })
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return await resp.json();
+    }
+
+    async function callVerifierBackend(inc) {
+      const resp = await fetch(`${JELI_API_BASE}/api/incidents/${encodeURIComponent(inc.id)}/close`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          run_id: inc.run_id,
+          closed_by_name: authUser?.name || 'User',
+          closed_by_role: getRoleCode(),
+          gates: {
+            hold: Boolean(inc.done?.hold),
+            call: Boolean(inc.done?.call),
+            gr: Boolean(inc.done?.gr),
+            terima: Boolean(inc.done?.terima)
+          }
+        })
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return await resp.json();
+    }
+
     function advanceAgent() {
       const inc = getActiveIncident();
       if (!inc) { clearInterval(timer); return; }
@@ -4526,10 +4577,33 @@ ${esc(inc.email_evidence.body)}
       const now = new Date().toLocaleTimeString('id-ID');
       const traceItems = [
         ['Agen Pemeriksa (gemini-2.5-flash)', `TOOL_CALL detect_entity_links() & run_policy_checks() → ${inc.failed_count} temuan berisiko${inc.email_evidence?.user_added ? '; teks email diamankan sebagai bukti teks biasa' : ''}.`],
-        ['Agen Pembanding (claude-3-5-sonnet)', `TOOL_CALL verify_framework_agreement() → ${inc.contract_verified ? 'True' : 'False'}. Pengecualian kontrol terkonfirmasi.`],
+        ['Agen Pembanding (challenger)', `Memanggil backend API Challenger untuk ${inc.id}...`],
         ['Agen Penyelesaian (gemini-2.5-flash)', `TOOL_CALL calculate_exposure() → Nilai Berisiko ${rp(inc.exposure_total)}, Selisih ${rp(inc.shortfall_total)}. Mengusulkan katalog tindakan tetap → Menunggu Izin.`]
       ];
-      if (traceItems[idx]) inc.traces.unshift([now, traceItems[idx][0], traceItems[idx][1]]);
+      if (idx === 1) {
+        const placeholder = [now, 'Agen Pembanding (API)', `Menghubungi backend /api/incidents/${inc.id}/challenge...`];
+        inc.traces.unshift(placeholder);
+        callChallengerBackend(inc).then(out => {
+          const ts = new Date().toLocaleTimeString('id-ID');
+          inc.contract_verified = Boolean(out.contract_verified);
+          inc.traces.unshift([ts, `Agen Pembanding (${out.model_used})`, `[${out.verdict}] ${out.summary}`]);
+          if (Array.isArray(out.traces)) {
+            out.traces.filter(t => t.action_type === 'TOOL_CALL').reverse().forEach(t => {
+              inc.traces.unshift([t.timestamp || ts, t.agent || 'Challenge Agent', t.message]);
+            });
+          }
+          addAuditLog(`Challenge Agent (${out.model_used})`, out.verdict, out.summary);
+          persistActiveBatchToWorkspace();
+          updateWorkspacePartial();
+        }).catch(() => {
+          const ts = new Date().toLocaleTimeString('id-ID');
+          inc.traces.unshift([ts, 'Agen Pembanding (simulasi lokal)', `TOOL_CALL verify_framework_agreement() → ${inc.contract_verified ? 'True' : 'False'}. Backend belum aktif, menampilkan simulasi lokal.`]);
+          persistActiveBatchToWorkspace();
+          updateWorkspacePartial();
+        });
+      } else if (traceItems[idx]) {
+        inc.traces.unshift([now, traceItems[idx][0], traceItems[idx][1]]);
+      }
       inc.cost = (inc.stage * 230) + 520;
       inc.agent = inc.stage < 3 ? inc.stage : -1;
       if (inc.stage >= 3) {
@@ -4537,6 +4611,7 @@ ${esc(inc.email_evidence.body)}
         clearInterval(timer);
         if (inc.tab === 'Ringkasan') inc.tab = 'Debat';
       }
+      persistActiveBatchToWorkspace();
       updateWorkspacePartial();
     }
 
@@ -5253,23 +5328,48 @@ ${esc(inc.email_evidence.body)}
         }
         inc.agent = 3;
         updateWorkspacePartial();
-        const payload = JSON.stringify({
-          company_id: TENANT.company_id, incident: inc.id, run: inc.run_id,
-          closed_by: { name: authUser.name, role: getRoleCode() },
-          exposure: inc.exposure_total, shortfall: inc.shortfall_total, gates: inc.done, traces: inc.traces
-        });
-        const hash = await sha256Hex(payload);
-        setTimeout(() => {
-          inc.agent = -1;
-          inc.closed = hash;
-          inc.cost += 180;
-          inc.tab = 'Trace & Audit';
-          const msg = `4/4 Closure Gates PASS. Kasus ditutup oleh ${authUser.name} (${getRoleCode()}) dengan segel SHA-256: ${hash}`;
-          inc.traces.unshift([new Date().toLocaleTimeString('id-ID'), 'Verification Agent', msg]);
-          addAuditLog('Verification Agent', 'CASE_CLOSED_SHA256', msg);
-          updateWorkspacePartial();
-          showToast('Kasus resmi CLOSED dengan segel SHA-256.');
-        }, 620);
+        try {
+          const apiRes = await callVerifierBackend(inc);
+          const v = apiRes.verifier || {};
+          if (apiRes.status === 'CLOSED' && v.sha256_seal) {
+            inc.agent = -1;
+            inc.closed = v.sha256_seal;
+            inc.cost += 180;
+            inc.tab = 'Trace & Audit';
+            if (Array.isArray(apiRes.all_traces)) {
+              apiRes.all_traces.slice().reverse().forEach(t => {
+                inc.traces.unshift([t.timestamp || new Date().toLocaleTimeString('id-ID'), `${t.agent}${t.model ? ` (${t.model})` : ''}`, t.message]);
+              });
+            }
+            addAuditLog('Verification Agent', 'CASE_CLOSED_SHA256', v.summary);
+            persistActiveBatchToWorkspace();
+            updateWorkspacePartial();
+            showToast('Kasus resmi CLOSED dengan segel SHA-256 (backend AI).');
+          } else {
+            inc.agent = -1;
+            updateWorkspacePartial();
+            dialog('Penutupan Ditolak Backend Verifier', esc(v.summary || 'Belum 4/4 closure gates selesai.'));
+          }
+        } catch (_err) {
+          const payload = JSON.stringify({
+            company_id: TENANT.company_id, incident: inc.id, run: inc.run_id,
+            closed_by: { name: authUser.name, role: getRoleCode() },
+            exposure: inc.exposure_total, shortfall: inc.shortfall_total, gates: inc.done, traces: inc.traces
+          });
+          const hash = await sha256Hex(payload);
+          setTimeout(() => {
+            inc.agent = -1;
+            inc.closed = hash;
+            inc.cost += 180;
+            inc.tab = 'Trace & Audit';
+            const msg = `4/4 Closure Gates PASS. Kasus ditutup oleh ${authUser.name} (${getRoleCode()}) dengan segel SHA-256: ${hash} (simulasi lokal)`;
+            inc.traces.unshift([new Date().toLocaleTimeString('id-ID'), 'Verification Agent', msg]);
+            addAuditLog('Verification Agent', 'CASE_CLOSED_SHA256', msg);
+            persistActiveBatchToWorkspace();
+            updateWorkspacePartial();
+            showToast('Kasus resmi CLOSED dengan segel SHA-256 (fallback lokal).');
+          }, 620);
+        }
       }
       else if ('resetPolicy' in d) {
         if (!hasPermission('manage_roles')) { dialog('403 Forbidden', 'Diperlukan izin <code class="n">manage_roles</code> untuk mereset kebijakan.'); return; }
