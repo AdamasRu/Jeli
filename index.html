@@ -219,38 +219,6 @@
       transform: none;
     }
 
-    .motion-btn {
-      position: fixed;
-      right: 24px;
-      bottom: 24px;
-      z-index: 3;
-      width: 44px;
-      height: 44px;
-      padding: 0;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid #cbd5e1;
-      color: #0b1640;
-      box-shadow: 0 6px 18px rgba(52, 86, 184, 0.12);
-      cursor: pointer;
-      transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease, opacity 0.35s ease;
-    }
-
-    .motion-btn:hover {
-      border-color: #2563eb;
-      color: #1d4ed8;
-      background: #fff;
-    }
-
-    body.wiping .motion-btn {
-      opacity: 0;
-      pointer-events: none;
-    }
-
     /* Curtain Wipe ke Atas (Babak 1: Menutup layar dengan tirai navy #0b1640 melengkung) */
     .wipe-curtain {
       position: fixed;
@@ -344,29 +312,6 @@
       body.wiping .right-cta-wrap {
         transform: translateY(-36px);
       }
-
-      .motion-btn {
-        top: 24px;
-        right: 20px;
-        bottom: auto;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-      }
-
-      .hero-brand,
-      .left-hero p,
-      .right-cta,
-      canvas {
-        opacity: 1 !important;
-        transform: none !important;
-        transition: none !important;
-      }
     }
   </style>
 </head>
@@ -375,8 +320,6 @@
   <canvas id="c" aria-hidden="true"></canvas>
 
   <main>
-    <button type="button" class="motion-btn" id="toggleMotion" aria-label="Jeda animasi latar" title="Jeda animasi latar" aria-pressed="false"></button>
-
     <div class="left-hero">
       <h1 class="sr-only">Jeli: Investigasi Multi-Agent AI Pra-Pembayaran</h1>
       <div class="hero-brand" aria-label="Jeli">
@@ -755,11 +698,10 @@
       ctx.fillText(agent.name.toUpperCase(), p2.x + r + 8, p2.y + 4);
     }
 
-    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let paused = prefersReduced;
-    let rafId = 0;
+    function loop() {
+      t++;
+      sphereAngle += SHARED_SPEED;
 
-    function drawFrame() {
       mouse.x += (mouse.tx - mouse.x) * 0.06;
       mouse.y += (mouse.ty - mouse.y) * 0.06;
 
@@ -789,7 +731,7 @@
         ctx.stroke();
       });
 
-      if (!paused && Math.random() < 0.032) {
+      if (Math.random() < 0.032) {
         const idx = Math.floor(Math.random() * agents.length);
         pulses.push({
           from: idx,
@@ -821,38 +763,11 @@
 
       drawCubeEdges(projVerts, 'front');
       projected.filter(n => n.z <= 0).forEach(drawNode);
+
+      requestAnimationFrame(loop);
     }
 
-    function loop() {
-      if (paused) { rafId = 0; return; }
-      t++;
-      sphereAngle += SHARED_SPEED;
-      drawFrame();
-      rafId = requestAnimationFrame(loop);
-    }
-
-    drawFrame();
-    const toggleMotion = document.getElementById('toggleMotion');
-    const PAUSE_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
-    const PLAY_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"/></svg>';
-    function syncMotionBtn() {
-      if (!toggleMotion) return;
-      const label = paused ? 'Putar animasi latar' : 'Jeda animasi latar';
-      toggleMotion.setAttribute('aria-pressed', paused ? 'true' : 'false');
-      toggleMotion.setAttribute('aria-label', label);
-      toggleMotion.setAttribute('title', label);
-      toggleMotion.innerHTML = paused ? PLAY_SVG : PAUSE_SVG;
-    }
-    syncMotionBtn();
-    if (toggleMotion) {
-      toggleMotion.addEventListener('click', () => {
-        paused = !paused;
-        syncMotionBtn();
-        if (!paused && !rafId) loop();
-        else if (paused && rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-      });
-    }
-    if (!paused) loop();
+    loop();
 
     function triggerEntrance() {
       document.body.classList.remove('wiping');

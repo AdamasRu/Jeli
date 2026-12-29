@@ -659,9 +659,9 @@ def close_incident(
 
 @app.get("/")
 def serve_index() -> FileResponse:
-    target = ROOT_DIR / "Jeli.html"
+    target = ROOT_DIR / "index.html"
     if not target.exists():
-        raise HTTPException(status_code=404, detail="Jeli.html tidak ditemukan.")
+        raise HTTPException(status_code=404, detail="index.html tidak ditemukan.")
     return FileResponse(target)
 
 
