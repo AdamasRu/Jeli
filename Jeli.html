@@ -1,16 +1,16 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Jeli — Investigasi Multi-Agent AI Pra-Pembayaran</title>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Jeli: Investigasi Multi-Agent AI Pra-Pembayaran</title>
 <script>if(location.hash==='#wipe')document.documentElement.classList.add('from-wipe');</script>
-<meta name="description" content="Jeli — Aplikasi Investigasi Berbasis Multi-Agent AI untuk Mendeteksi Potensi Pengecualian Kontrol Pembayaran Sebelum Dana Dikirim.">
+<meta name="description" content="Jeli: Aplikasi Investigasi Berbasis Multi-Agent AI untuk Mendeteksi Potensi Pengecualian Kontrol Pembayaran Sebelum Dana Dikirim.">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <style>
 :root{--r:#d92d20;--a:#b45309;--g:#15803d;--l:#e3e9f8;--m:#56607e;--k:#0b1640;--blue:#1f3f9e;--sh:0 8px 32px #3456b81f;color-scheme:light}
 html{scrollbar-width:none;-ms-overflow-style:none}html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}html.from-wipe,html.from-wipe body{overflow:hidden}
 *{box-sizing:border-box;margin:0}body{background:linear-gradient(#a9c2fb,#e6eeff 420px,#f7f9ff 820px) no-repeat #f7f9ff;min-height:100vh;color:var(--k);font:14px/1.5 Poppins,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-button,select,input,textarea{font:600 13px Poppins,system-ui,sans-serif;color:inherit;background:#fff;border:1px solid var(--l);border-radius:99px;padding:8px 16px;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+button,select,input,textarea{font:600 13px Poppins,system-ui,sans-serif;color:inherit;background:#fff;border:1px solid var(--l);border-radius:10px;padding:8px 16px;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
 textarea{cursor:text;resize:vertical}
 button.p{background:var(--k);color:#fff;border-color:var(--k);box-shadow:0 8px 20px #0b164026}button.p:hover{background:#152563;border-color:#152563}
-button:disabled{background:#f1f4fb;color:var(--m);cursor:not-allowed}:focus-visible{outline:2px solid #2f5be0;outline-offset:2px}
+button.p.btn-brand{background:#2563eb;border-color:#2563eb;color:#fff;box-shadow:0 6px 16px #2563eb2e}button.p.btn-brand:hover{background:#1d4ed8;border-color:#1d4ed8}
+button:disabled,button.p:disabled,button.p.btn-brand:disabled{background:#f1f4fb;color:#475569;border-color:#d8e1f0;box-shadow:none;cursor:not-allowed}:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
 .n{font-family:'IBM Plex Mono',monospace}.w .n,.w code{font-family:Poppins,system-ui,sans-serif;font-variant-numeric:tabular-nums}.m{color:var(--m)}
 
 /* Navbar */
@@ -21,17 +21,18 @@ nav a.logo .mascot img{width:100%;height:100%;display:block}
 nav a.logo .wordmark{display:block;height:29px;width:auto}
 nav .nav-links{display:flex;gap:4px;justify-self:center}
 nav button.nav-link{position:relative;border:0;background:none;padding:10px 14px;font-size:14px;font-weight:500;color:#4b5563}
+nav button.nav-link::after{content:'';position:absolute;left:14px;right:14px;bottom:-9px;height:3px;border-radius:3px;background:#4f7cf0;opacity:0;transform:scaleX(0);transform-origin:center;transition:transform .2s ease,opacity .18s ease;will-change:transform,opacity}
 nav button.nav-link:hover{color:var(--k)}
 nav button.nav-link[aria-current]{color:#2563eb;font-weight:600}
-nav button.nav-link[aria-current]::after{content:'';position:absolute;left:14px;right:14px;bottom:-9px;height:3px;border-radius:3px;background:#4f7cf0}
+nav button.nav-link[aria-current]::after{opacity:1;transform:scaleX(1)}
 nav .nav-actions{display:flex;gap:8px;align-items:center;justify-self:end}
-nav .btn-login{background:#fff;border:1px solid #d6dbe6;padding:10px 20px;font-size:14px;color:var(--k)}
+nav .btn-login{background:#fff;border:1px solid #d6dbe6;border-radius:99px;padding:10px 20px;font-size:14px;color:var(--k)}
 nav .btn-login:hover{border-color:#aab6d3}
-nav .btn-signup{background:#1d4ed8;border:1px solid #1d4ed8;color:#fff;padding:10px 22px;font-size:14px;box-shadow:0 6px 16px #1d4ed840}
+nav .btn-signup{background:#1d4ed8;border:1px solid #1d4ed8;border-radius:99px;color:#fff;padding:10px 22px;font-size:14px;box-shadow:0 6px 16px #1d4ed840}
 nav .btn-signup:hover{background:#1e40af}
-nav .user-pill{display:inline-flex;align-items:center;gap:10px;background:#f1f5ff;border:0;border-radius:99px;padding:4px 5px 4px 15px;font-size:13px;color:#0b1640;white-space:nowrap}
-nav .user-role{font-size:11.5px;font-weight:600;color:#fff;background:#2563eb;padding:4px 12px;border-radius:99px}
-nav button.logout{display:inline-flex;align-items:center;gap:6px;border:0;background:#2563eb;color:#fff;padding:8px 16px;font-size:12.5px;font-weight:600;white-space:nowrap;box-shadow:none}
+nav .user-pill{display:inline-flex;align-items:center;gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:4px 6px 4px 12px;font-size:13px;color:#0b1640;white-space:nowrap}
+nav .user-role{font-size:11.5px;font-weight:600;color:#334155;background:#eef2f7;padding:3px 9px;border-radius:6px}
+nav button.logout{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:10px;background:#2563eb;color:#fff;padding:8px 16px;font-size:12.5px;font-weight:600;white-space:nowrap;box-shadow:none}
 nav button.logout:hover{background:#1d4ed8}
 
 /* Layout & Homepage Sections */
@@ -42,8 +43,25 @@ h2{font-size:18px;margin-bottom:8px}
 .sec-title{font-size:clamp(24px,3.2vw,34px);font-weight:800;letter-spacing:-.025em;margin:72px auto 10px}
 .sec-sub{color:var(--m);max-width:58ch;margin:0 auto 28px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.sw{display:inline-flex;gap:4px;background:#fff;border-radius:99px;padding:4px;box-shadow:var(--sh);margin-top:36px}
-.sw button{border:0;background:none}.sw button[aria-pressed=true]{background:var(--k);color:#fff}
+.case-box{background:#fff;border:1px solid #d8e1f0;border-radius:24px;padding:0;margin-top:30px;box-shadow:0 14px 36px #3456b812;text-align:center;overflow:hidden}
+.case-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 20px;background:#f8faff;border-bottom:1px solid #e6edfc}
+.case-tabs{display:inline-flex;gap:6px;flex-wrap:wrap}
+.case-tab{border:1px solid transparent;border-radius:10px;background:transparent;color:#475569;font-size:12.5px;font-weight:600;padding:6px 12px;min-height:36px}
+.case-tab:hover{color:var(--k);background:#eef4ff}
+.case-tab[aria-pressed=true]{background:#fff;color:var(--k);border-color:#cbd5e1;box-shadow:0 1px 3px #0b164010}
+.case-status{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;padding:5px 11px;border-radius:8px;background:#fff;border:1px solid #d8e1f0;color:var(--k);white-space:nowrap}
+.case-status i{width:7px;height:7px;border-radius:50%;flex:none;background:#15803d}
+.case-status.danger{border-color:#f0c4c0;color:#b42318}.case-status.danger i{background:#d92d20}
+.case-status.warn{border-color:#ebd4ad;color:#92400e}.case-status.warn i{background:#b45309}
+.case-status.safe{border-color:#b7dfc4;color:#166534}.case-status.safe i{background:#15803d}
+.case-body{padding:22px 24px 22px}
+.case-head{margin-bottom:14px}
+.case-kicker{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#1d4ed8;margin-bottom:6px}
+.case-desc{font-size:13.5px;color:#475569;max-width:60ch;margin:0 auto;line-height:1.55}
+.sw{display:inline-flex;gap:4px;background:#f8fafc;border:1px solid #d8e1f0;border-radius:99px;padding:4px;margin-top:0}
+.sw button{border:0;border-radius:99px;background:none;color:#475569;font-size:13px;font-weight:600;padding:8px 16px;min-height:38px}
+.sw button:hover{color:var(--k)}
+.sw button[aria-pressed=true]{background:var(--k);color:#fff}
 
 /* Interactive 3-Invoice Hero Stage */
 .hero{padding:28px 0 8px}
@@ -53,33 +71,51 @@ h2{font-size:18px;margin-bottom:8px}
 .hero h1 em{display:block;color:#1d4ed8;font-weight:700}
 .hero-sub{color:var(--m);max-width:60ch;margin:18px auto 28px;font-size:15px}
 .hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.btn-start{display:inline-flex;align-items:center;gap:12px;background:#fff;border:0;padding:6px 6px 6px 22px;font-size:14px;box-shadow:0 8px 24px #3456b826;transition:transform .2s,box-shadow .2s}
+.btn-start{display:inline-flex;align-items:center;gap:12px;background:#fff;border:0;border-radius:99px;padding:6px 6px 6px 22px;font-size:14px;box-shadow:0 8px 24px #3456b826;transition:transform .2s,box-shadow .2s}
 .btn-start:hover{transform:translateY(-2px);box-shadow:0 14px 30px #3456b834}
 .btn-start span{width:34px;height:34px;border-radius:50%;background:#1d4ed8;color:#fff;display:grid;place-items:center;font-size:16px;transition:transform .2s,background .2s}
 .btn-start:hover span{background:#1e40af;transform:translate(1px,-1px)}
-.btn-demo{background:#ffffff73;border:1px solid #ffffffd9;padding:10px 20px;font-size:14px;color:var(--k);transition:transform .2s,background .2s}
+.btn-demo{background:#ffffffb3;border:1px solid #d8e1f0;border-radius:99px;padding:10px 20px;font-size:14px;color:var(--k);transition:transform .2s,background .2s}
 .btn-demo:hover{background:#fff;transform:translateY(-2px)}
-#stage{position:relative;height:420px;text-align:left}
-#stage svg{position:absolute;inset:0;width:100%;height:100%}
-#stage path{fill:none;stroke:var(--r);stroke-width:2.2;stroke-dasharray:1;stroke-dashoffset:1;transition:.25s}
-.t{position:absolute;width:29%;height:240px;top:60px;padding:22px;background:#fff;border:1px solid #e6edfc;border-radius:20px;box-shadow:0 14px 36px #3456b818;transition:.6s cubic-bezier(.7,0,.2,1);overflow:hidden}
+#stage{position:relative;height:360px;text-align:left;margin-top:6px}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;clip-path:inset(0 0 100% 0);transition:opacity .2s,clip-path .25s ease}
+#stage.on svg{opacity:1;clip-path:inset(0 0 0 0);transition:opacity .2s .35s,clip-path .4s .35s ease}
+#stage path{fill:none;stroke:var(--r);stroke-width:2.2}
+#stage.safe path{stroke:#15803d}
+.t{position:absolute;width:29%;height:214px;top:22px;padding:18px 20px;background:#fff;border:1px solid #e6edfc;border-radius:20px;box-shadow:0 12px 32px #3456b816;transition:.6s cubic-bezier(.7,0,.2,1);overflow:hidden}
 .t[data-i="0"]{rotate:-4.5deg}.t[data-i="2"]{rotate:4.5deg}
 .t .inv-id{display:inline-block;font-size:12px;font-weight:600;color:var(--m);background:#f3f6fe;padding:3px 10px;border-radius:99px}
-.t strong{display:block;font-size:clamp(14px,2.1vw,26px);font-weight:700;letter-spacing:-.02em;margin:20px 0 14px;color:var(--k)}
+.t strong{display:block;font-size:clamp(14px,2.1vw,26px);font-weight:700;letter-spacing:-.02em;margin:18px 0 12px;color:var(--k)}
 .t .inv-v{display:block;font-weight:600;font-size:14px;color:var(--k)}
 .t small{display:block;margin-top:4px;font-size:12.5px}
-.on .t{height:92px;width:26%;padding:10px 14px;rotate:0deg;border-color:#f6c6c1}.on .t .inv-id{padding:1px 8px;font-size:11px}.on .t strong{margin:4px 0 2px;font-size:clamp(12px,1.5vw,17px)}.on .t .inv-v{font-size:12px;color:var(--m)}.on .t small{display:none}
-.on path{stroke-dashoffset:0;transition:stroke-dashoffset .25s .55s}
-#meet{position:absolute;bottom:20px;width:100%;text-align:center;opacity:0;color:var(--r);transition:.3s;pointer-events:none}.on #meet{opacity:1;transition-delay:.75s}
+#stage.on .t{height:92px;width:29%;top:22px;padding:10px 14px;rotate:0deg;border-color:#f6c6c1}#stage.on .t .inv-id{padding:1px 8px;font-size:11px}#stage.on .t strong{margin:4px 0 2px;font-size:clamp(12px,1.5vw,17px)}#stage.on .t .inv-v{font-size:12px;color:var(--m)}#stage.on .t small{display:none}
+#stage.safe.on .t{border-color:#b7dfc4}
+.stage-cta{position:absolute;bottom:22px;left:0;right:0;text-align:center;transition:opacity .2s}
+#stage.on .stage-cta{opacity:0;pointer-events:none}
+.case-scan{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:99px;font-size:13.5px;font-weight:600;border:0;box-shadow:0 8px 22px #1d4ed82e}
+#meet{position:absolute;bottom:14px;width:100%;text-align:center;opacity:0;color:var(--r);transition:.3s;pointer-events:none}#stage.on #meet{opacity:1;transition-delay:.75s}
 .meet-pill{display:inline-block;background:#fff;border:1px solid #f6c6c1;border-radius:20px;padding:14px 28px;box-shadow:0 16px 40px #d92d201f}
 #meet b{font-size:clamp(24px,4vw,38px);font-weight:800;letter-spacing:-.03em;display:block;line-height:1.15;color:var(--r)}
 .meet-pill span{font-size:13px;font-weight:600;color:#b42318}
+#stage.safe .meet-pill{border-color:#b7dfc4;box-shadow:0 16px 40px #15803d1a}
+#stage.safe #meet b{color:#15803d}
+#stage.safe .meet-pill span{color:#166534}
+.case-signals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid #edf2fd;text-align:left;animation:fadeIn .25s ease}
+.case-signals[hidden]{display:none}
+.sig-item{display:flex;align-items:flex-start;gap:9px;padding:11px 12px;border-radius:12px;background:#f8fafc;border:1px solid #d8e1f0}
+.sig-item i{width:7px;height:7px;border-radius:50%;margin-top:5px;flex:none;background:#d92d20}
+.sig-item.safe i{background:#15803d}
+.sig-item b{display:block;font-size:12.5px;font-weight:700;color:var(--k);line-height:1.3}
+.sig-item small{display:block;font-size:11.5px;color:#475569;margin-top:2px;line-height:1.4}
 
 /* Metrics Proof Bar */
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#e4ecfc;border:1px solid #e4ecfc;border-radius:20px;overflow:hidden;margin-top:16px;box-shadow:0 10px 30px #3456b810}
 .metrics>div{background:#fff;padding:18px 16px;text-align:center}
 .metrics b{display:block;font-size:20px;font-weight:700;letter-spacing:-.02em;color:#1d4ed8;line-height:1.2}
 .metrics span{display:block;font-size:12px;color:var(--m);margin-top:3px}
+.sources-strip{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #e4ecfc;border-radius:16px;padding:12px 18px;margin-top:12px;box-shadow:0 6px 20px #3456b80a}
+.sources-strip>small{font-size:12px;font-weight:700;color:var(--k);margin-right:4px}
+.sources-strip span{font-size:12px;font-weight:600;color:#334155;background:#f8fafc;border:1px solid #d8e1f0;border-radius:8px;padding:4px 10px}
 
 /* Cards & Grids */
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;text-align:left;margin:24px 0}
@@ -98,7 +134,7 @@ h2{font-size:18px;margin-bottom:8px}
 .sx{margin-top:96px;text-align:left}
 .sx-center{text-align:center}
 .sx-head{display:grid;grid-template-columns:1.05fr 1fr;gap:32px;align-items:end;margin-bottom:32px}
-.eyebrow{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#2563eb;background:#e8efff;padding:5px 13px;border-radius:99px;margin-bottom:12px}
+.eyebrow{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#1d4ed8;margin-bottom:10px}
 .sx-h{font-size:clamp(26px,3.6vw,38px);font-weight:700;letter-spacing:-.03em;line-height:1.15;color:var(--k);margin:0}
 .sx-p{color:var(--m);font-size:14.5px;line-height:1.65;margin:10px 0 0}
 .sx-center .sx-p{max-width:56ch;margin:12px auto 32px}
@@ -108,7 +144,7 @@ h2{font-size:18px;margin-bottom:8px}
 .hc:hover{transform:translateY(-3px);box-shadow:0 16px 36px #3456b81a;border-color:#c8d8fb}
 .hc h3{font-size:17px;font-weight:700;letter-spacing:-.015em;margin:0 0 6px;color:var(--k)}
 .hc p{font-size:13.5px;line-height:1.58;color:var(--m);margin:0}
-.hc .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#2563eb;margin-bottom:8px}
+.hc .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#1d4ed8;margin-bottom:8px}
 .hc .ill{width:100%;height:auto;display:block;margin-top:18px}
 .ill-box{margin-top:auto;padding-top:18px}
 .ill-box svg{width:100%;height:132px;display:block;background:#f5f8ff;border:1px solid #e6edfc;border-radius:16px}
@@ -140,9 +176,7 @@ h2{font-size:18px;margin-bottom:8px}
 .pv-bar>span:first-child{display:flex;gap:5px}
 .pv-bar>span:first-child i{width:8px;height:8px;border-radius:50%;background:#cfe0fc;display:block}
 .pv-bar small{font-size:12px;font-weight:600;color:var(--m)}
-.pv-live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#1d4ed8;background:#eef4ff;padding:3px 10px;border-radius:99px}
-.pv-live::before{content:'';width:6px;height:6px;border-radius:50%;background:#2563eb;animation:liveDot 1.6s ease-in-out infinite}
-@keyframes liveDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.75)}}
+.pv-live{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#475569;background:#f8fafc;border:1px solid #d8e1f0;padding:3px 9px;border-radius:6px}
 .preview{padding:22px;display:flex;flex-direction:column;justify-content:center;gap:10px;flex:1;min-height:310px}
 .pv-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:#f7faff;border:1px solid #e6edfc;animation:pvIn .35s cubic-bezier(.16,1,.3,1) both}
 .pv-row b{display:block;font-size:13.5px;font-weight:700;color:var(--k)}
@@ -160,8 +194,9 @@ h2{font-size:18px;margin-bottom:8px}
 .agents .hc.wide{grid-column:span 2;display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:center}
 .ag-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .ag-ico{width:42px;height:42px;border-radius:12px;background:#2563eb;color:#fff;display:grid;place-items:center}
-.ag-model{display:inline-block;font-size:11px;font-weight:600;color:var(--m);background:#f3f6fe;padding:4px 10px;border-radius:99px}
-.ag-out{display:inline-block;margin-top:14px;font-size:11.5px;font-weight:600;color:#1d4ed8;background:#eef4ff;padding:4px 12px;border-radius:99px}
+.ag-model{display:inline-block;font-size:11px;font-weight:600;color:#475569;background:#f8fafc;border:1px solid #d8e1f0;padding:3px 9px;border-radius:6px}
+.ag-out{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:11.5px;font-weight:600;color:#0b1640;background:#f8fafc;border:1px solid #d8e1f0;padding:4px 10px;border-radius:6px;align-self:flex-start}
+.ag-out::before{content:'';width:6px;height:6px;border-radius:50%;background:#2563eb;flex:none}
 .gates{background:#f7faff;border:1px solid #e4ecfc;border-radius:16px;padding:18px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
 .gates>div{display:flex;flex-direction:column;align-items:center;gap:6px}
 .gates>div span{width:34px;height:34px;border-radius:50%;background:#2563eb;display:grid;place-items:center}
@@ -173,36 +208,26 @@ h2{font-size:18px;margin-bottom:8px}
 .safe{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;text-align:left}
 .safe-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .safe-ico{width:40px;height:40px;border-radius:12px;background:#eef4ff;color:#2563eb;display:grid;place-items:center}
-.safe-num{font-size:12px;font-weight:700;color:#9eb2e0}
+.safe-num{font-size:12px;font-weight:700;color:#475569}
 
 /* Roles / ROI-inspired Cards */
 .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;text-align:left}
-.roles .hc{display:flex;flex-direction:column;background:radial-gradient(circle at 50% 0%,#f5f8ff,#fff 55%)}
+.roles .hc{display:flex;flex-direction:column;background:#fff}
 .roles .top{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:600;color:var(--m)}
-.roles .arr{width:26px;height:26px;border-radius:50%;background:#f3f6fe;color:var(--k);display:grid;place-items:center;font-size:13px;transition:background .2s,color .2s}
-.roles .hc:hover .arr{background:#2563eb;color:#fff}
 .roles .viz{height:148px;display:grid;place-items:center;margin:14px 0 18px}
-.wave{display:flex;align-items:center;gap:6px;height:116px}
-.wave i{display:block;width:6px;border-radius:99px;background:#e3eaf8;animation:pulseBar 2.2s ease-in-out infinite}
-.wave i.c{background:linear-gradient(180deg,#2563eb,#60a5fa);width:8px;box-shadow:0 4px 12px #2563eb40}
-.wave i.r{background:#c7d8fb}
-@keyframes pulseBar{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.72)}}
-.blob{width:116px;height:116px;border-radius:38% 62% 55% 45% / 48% 42% 58% 52%;background:radial-gradient(circle at 30% 30%,#e8f0ff,#dce6ff 65%,#ede8ff);display:grid;place-items:center;text-align:center;box-shadow:inset 0 0 0 1px #d4e0fb;animation:morphBlob 6s ease-in-out infinite}
-@keyframes morphBlob{0%,100%{border-radius:38% 62% 55% 45%/48% 42% 58% 52%}50%{border-radius:56% 44% 42% 58%/44% 58% 42% 56%}}
-.blob b{display:block;font-size:28px;font-weight:800;line-height:1.1;color:#1d4ed8}
-.blob small{display:block;font-size:11.5px;font-weight:600;color:var(--m)}
-.donut{width:118px;height:118px;border-radius:50%;background:repeating-conic-gradient(from -4deg,#2563eb 0 82deg,#e6edfc 82deg 90deg);display:grid;place-items:center;box-shadow:0 8px 20px #2563eb20}
-.donut>div{width:84px;height:84px;border-radius:50%;background:#fff;display:grid;place-content:center;text-align:center}
+.donut{position:relative;width:122px;height:122px;display:grid;place-items:center}
+.donut svg{position:absolute;inset:0;width:100%;height:100%}
+.donut>div{position:relative;z-index:1;text-align:center}
 .donut b{display:block;font-size:22px;font-weight:800;line-height:1.1;color:var(--k)}
 .donut small{display:block;font-size:11px;font-weight:600;color:var(--m)}
 
 /* CTA Band & Footer */
-.cta2{margin-top:88px;padding:44px 48px;border-radius:28px;background:radial-gradient(circle at 86% 24%,#60a5fa55,transparent 46%),linear-gradient(135deg,#173eb5,#2563eb 55%,#3b82f6);color:#fff;display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;text-align:left;box-shadow:0 24px 56px #1d4ed838;position:relative;overflow:hidden}
+.cta2{margin-top:88px;padding:44px 48px;border-radius:28px;background:linear-gradient(135deg,#173eb5,#1d4ed8 65%,#1e40af);color:#fff;display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;text-align:left;box-shadow:0 24px 56px #1d4ed838;position:relative;overflow:hidden}
 .cta2 h2{font-size:clamp(24px,3.2vw,34px);font-weight:700;letter-spacing:-.025em;line-height:1.2;margin:0 0 10px;color:#fff}
-.cta2 p{color:#dbe8ff;font-size:14.5px;line-height:1.65;max-width:48ch;margin:0 0 24px}
+.cta2 p{color:#f0f5ff;font-size:14.5px;line-height:1.65;max-width:48ch;margin:0 0 24px}
 .cta2 .acts{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .cta2 .btn-start{color:var(--k)}
-.cta2 .btn-out{background:transparent;border:1px solid #ffffff80;color:#fff;padding:11px 22px;font-size:14px;font-weight:600;transition:background .2s,border-color .2s}
+.cta2 .btn-out{background:transparent;border:1px solid #ffffffb3;border-radius:99px;color:#fff;padding:11px 22px;font-size:14px;font-weight:600;transition:background .2s,border-color .2s}
 .cta2 .btn-out:hover{background:#ffffff1f;border-color:#fff}
 .cta-mascot{padding:10px;border-radius:50%;background:#ffffff1c;border:1px solid #ffffff33}
 .cta-mascot img{width:116px;height:116px;border-radius:50%;display:block;box-shadow:0 12px 32px #0b164038}
@@ -218,14 +243,14 @@ h2{font-size:18px;margin-bottom:8px}
 .auth-wrap{max-width:440px;margin:32px auto 72px;padding:0 20px}
 .auth-card{background:#fff;border-radius:20px;box-shadow:var(--sh);padding:28px;text-align:left}
 .auth-tabs{display:grid;grid-template-columns:1fr 1fr;background:#f3f6fe;padding:4px;border-radius:99px;margin-bottom:20px}
-.auth-tabs button{border:0;background:none;padding:8px 12px;font-size:13px;color:var(--m)}
+.auth-tabs button{border:0;border-radius:99px;background:none;padding:8px 12px;font-size:13px;color:var(--m)}
 .auth-tabs button.active{background:#fff;color:var(--k);box-shadow:0 2px 8px #0b164012}
 .auth-notice{background:#f3f6fe;border:1px solid var(--l);border-radius:12px;padding:10px 13px;font-size:12.5px;color:var(--k);margin-bottom:16px}
 .auth-err{background:#fff5f4;border:1px solid #f5d0cd;color:var(--r);border-radius:12px;padding:10px 13px;font-size:12.5px;margin-bottom:14px}
 .field{margin-bottom:14px}
 .field label{display:block;font-size:12.5px;font-weight:700;margin-bottom:5px;color:var(--k)}
 .field input,.field select,.field textarea{width:100%;border-radius:12px;padding:10px 13px;font-weight:500;font-size:13.5px;background:#fbfcff}
-.field input:focus,.field select:focus,.field textarea:focus{background:#fff;border-color:#2f5be0;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{background:#fff;border-color:#1d4ed8;outline:2px solid #1d4ed8;outline-offset:1px}
 .demo-quick{margin-top:20px;padding-top:16px;border-top:1px solid var(--l)}
 .demo-quick small{display:block;color:var(--m);font-size:12px;margin-bottom:8px}
 .demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -242,6 +267,17 @@ h2{font-size:18px;margin-bottom:8px}
 .auth-otp{font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace!important;font-size:18px!important;font-weight:600!important;letter-spacing:.26em;text-align:center}
 .auth-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--l);font-size:12px;color:var(--m)}
 .auth-subnote{font-size:12px;color:var(--m);line-height:1.55;margin-top:10px;text-align:center}
+.signup-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.signup-mode button{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:10px;padding:9px 10px;font-size:12.5px;font-weight:600;text-align:center;min-height:44px}
+.signup-mode button:hover{border-color:#2563eb;color:#1d4ed8;background:#f8faff}
+.signup-mode button.active{background:#eef4ff;border-color:#2563eb;color:#1d4ed8}
+.field-help{display:block;font-size:11.5px;font-weight:400;color:#475569;margin-top:5px;line-height:1.45}
+.company-code-box{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#f8fafc;border:1px solid #d8e1f0;border-radius:10px;padding:12px 14px;margin-bottom:16px}
+.company-code-box code{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#0b1640;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:4px 9px}
+.empty-ws{background:#fff;border:1px solid #d8e1f0;border-radius:18px;padding:34px 28px;text-align:left;max-width:760px}
+.empty-ws h2{font-size:20px;font-weight:700;color:#0b1640;margin:0 0 6px}
+.empty-ws p{font-size:13.5px;color:#475569;margin:0 0 18px;line-height:1.6}
+.empty-ws-acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 
 /* Gotics-Inspired Solid Blue & White Dashboard Shell */
 body.in-dash{background:#f5f8ff}
@@ -252,12 +288,12 @@ body.in-dash #topnav{display:none}
 .sb-brand{display:flex;align-items:center;gap:12px;padding:4px 8px 18px;text-decoration:none}
 .sb-brand img{width:38px;height:38px;border-radius:50%;display:block}
 .sb-brand img.wordmark{display:block;height:26px;width:auto;border-radius:0}
-.sb-sec{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8c98b8;padding:16px 12px 6px}
-.sb-item{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:12px;background:transparent;padding:10px 12px;font-size:13px;font-weight:500;color:var(--m);text-align:left;transition:background .18s,color .18s}
+.sb-sec{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#475569;padding:16px 12px 6px}
+.sb-item{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:10px;background:transparent;padding:10px 12px;font-size:13px;font-weight:500;color:var(--m);text-align:left;transition:background .18s,color .18s}
 .sb-item:hover{background:#f5f8ff;color:var(--k)}
-.sb-item.active{background:#eef4ff;color:#2563eb;font-weight:600}
+.sb-item.active{background:#eef4ff;color:#1d4ed8;font-weight:600}
 .sb-item svg{flex:none}
-.sb-badge{margin-left:auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#eef4ff;color:#2563eb}
+.sb-badge{margin-left:auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:#f1f5f9;color:#334155}
 .sb-item.active .sb-badge{background:#2563eb;color:#fff}
 .sb-foot{margin-top:auto;padding-top:14px;border-top:1px solid #edf2fd;display:flex;flex-direction:column;gap:8px}
 .sb-role{background:#f5f8ff;border:1px solid #e4ecfc;border-radius:12px;padding:8px 10px}
@@ -269,18 +305,20 @@ body.in-dash #topnav{display:none}
 .app-top-l h1{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:0;max-width:none;text-align:left}
 .app-top-l small{display:block;font-size:11.5px;color:var(--m)}
 .app-top-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.top-search{display:inline-flex;align-items:center;gap:8px;background:#f5f8ff;border:1px solid #e4ecfc;border-radius:12px;padding:0 12px;width:230px}
+.top-search{display:inline-flex;align-items:center;gap:8px;background:#f5f8ff;border:1px solid #cbd5e1;border-radius:10px;padding:0 12px;width:230px;transition:border-color .18s,background .18s}
+.top-search:focus-within{border-color:#1d4ed8;outline:2px solid #1d4ed8;outline-offset:1px;background:#fff}
 .top-search input{border:0;background:transparent;padding:8px 0;font-size:12.5px;width:100%;font-weight:500}
 .top-search input:focus{outline:none}
-.app-top-r .user-pill{display:inline-flex;align-items:center;gap:10px;background:#f1f5ff;border:0;border-radius:99px;padding:4px 5px 4px 14px;font-size:12.5px;color:#0b1640;white-space:nowrap}
-.app-top-r .user-role{font-size:11px;font-weight:600;color:#fff;background:#2563eb;padding:4px 11px;border-radius:99px}
-.app-top-r button.logout{display:inline-flex;align-items:center;gap:6px;border:0;background:#2563eb;color:#fff;padding:8px 15px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.app-top-r .user-pill{display:inline-flex;align-items:center;gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:4px 6px 4px 12px;font-size:12.5px;color:#0b1640;white-space:nowrap}
+.app-top-r .user-role{font-size:11px;font-weight:600;color:#334155;background:#eef2f7;padding:3px 9px;border-radius:6px}
+.app-top-r button.logout{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:10px;background:#2563eb;color:#fff;padding:8px 15px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .app-top-r button.logout:hover{background:#1d4ed8}
-.conn-pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:99px;background:#f2fbf6;border:1px solid #bfe6cf;color:#15803d;white-space:nowrap}
-.conn-pill.warn{background:#fff8eb;border-color:#f6d9a8;color:#b45309}
-.conn-pill i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.conn-pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:8px;background:#fff;border:1px solid #d8e1f0;color:#0b1640;white-space:nowrap}
+.conn-pill.warn{background:#fff;border-color:#f2d29b;color:#92400e}
+.conn-pill i{width:7px;height:7px;border-radius:50%;background:#15803d;display:inline-block}
+.conn-pill.warn i{background:#b45309}
 .inc-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.inc-bar button{border:1px solid #dce6fd;background:#fff;color:var(--m);padding:7px 14px;font-size:12.5px;font-weight:600;border-radius:99px}
+.inc-bar button{border:1px solid #cbd5e1;background:#fff;color:#334155;padding:7px 14px;font-size:12.5px;font-weight:600;border-radius:10px}
 .inc-bar button.active{background:#2563eb;border-color:#2563eb;color:#fff;box-shadow:0 4px 12px #2563eb33}
 
 .app-body{padding:24px 28px 40px;max-width:1360px;width:100%}
@@ -305,8 +343,8 @@ body.in-dash #topnav{display:none}
 .hm-grid{display:grid;grid-template-columns:repeat(15,1fr);gap:6px;margin:10px 0 16px}
 .hm-grid i,.hm-grid button{aspect-ratio:1;border-radius:7px;border:0;padding:0;display:grid;place-items:center;font-size:11px;font-weight:700}
 .hm-grid i{background:#eef4ff}
-.hm-grid button.clean{background:#eef4ff;color:#6b7a9e}
-.hm-grid button.ok{background:#93b4fa;color:#fff}
+.hm-grid button.clean{background:#eef4ff;color:#475569}
+.hm-grid button.ok{background:#dbeafe;color:#0b1640;border:1px solid #93b4fa}
 .hm-grid button.flag{background:#2563eb;color:#fff;box-shadow:0 4px 10px #2563eb38}
 .hm-scale{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11.5px;color:var(--m);flex-wrap:wrap;padding-top:10px;border-top:1px solid #edf2fd}
 .hm-scale span{display:inline-flex;align-items:center;gap:6px}
@@ -315,10 +353,11 @@ body.in-dash #topnav{display:none}
 /* Gotics Donut Card */
 .donut-card{display:flex;flex-direction:column;justify-content:space-between}
 .donut-wrap{display:grid;place-items:center;margin:8px 0 16px}
-.g-donut{width:154px;height:154px;border-radius:50%;display:grid;place-items:center}
-.g-donut>div{width:112px;height:112px;border-radius:50%;background:#fff;display:grid;place-content:center;text-align:center}
-.g-donut b{font-size:28px;font-weight:700;color:var(--k);line-height:1.1}
-.g-donut small{font-size:11.5px;color:var(--m)}
+.g-donut{position:relative;width:154px;height:154px;display:grid;place-items:center}
+.g-donut svg{position:absolute;inset:0;width:100%;height:100%}
+.g-donut>div{position:relative;z-index:1;text-align:center}
+.g-donut b{display:block;font-size:28px;font-weight:700;color:var(--k);line-height:1.1}
+.g-donut small{display:block;font-size:11.5px;color:var(--m)}
 .g-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
 .g-list>div{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;padding:6px 10px;border-radius:10px;background:#f7faff}
 .g-list .st{font-size:11px;font-weight:700;color:#2563eb}
@@ -330,12 +369,16 @@ body.in-dash #topnav{display:none}
 .tbl th{font-size:11.5px;font-weight:600;color:var(--m);padding:10px 12px;border-bottom:1px solid #e6edfc;white-space:nowrap}
 .tbl td{padding:11px 12px;border-bottom:1px solid #f1f5fe;color:var(--k);vertical-align:middle}
 .tbl tr:hover td{background:#f8faff}
-.pill-st{display:inline-block;font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;background:#eef4ff;color:#1d4ed8}
-.pill-st.solid{background:#2563eb;color:#fff}
-.pill-st.muted{background:#f1f5fe;color:var(--m)}
-.pill-st.red{background:#fff5f4;color:var(--r);border:1px solid #f6c6c1}
-.pill-st.green{background:#ecfdf3;color:var(--g);border:1px solid #b7dfc4}
-.pill-st.amber{background:#fff8eb;color:var(--a);border:1px solid #f6d9a8}
+.pill-st{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:6px;background:#f8fafc;border:1px solid #d8e1f0;color:#334155;white-space:nowrap}
+.pill-st.solid{background:#fff;border-color:#bfd4fc;color:#1d4ed8}
+.pill-st.solid::before{content:'';width:6px;height:6px;border-radius:50%;background:#2563eb;flex:none}
+.pill-st.muted{background:#f8fafc;border-color:#e2e8f0;color:#475569}
+.pill-st.red{background:#fff;color:#b42318;border:1px solid #f0c4c0}
+.pill-st.red::before{content:'';width:6px;height:6px;border-radius:50%;background:#d92d20;flex:none}
+.pill-st.green{background:#fff;color:#166534;border:1px solid #b7dfc4}
+.pill-st.green::before{content:'';width:6px;height:6px;border-radius:50%;background:#15803d;flex:none}
+.pill-st.amber{background:#fff;color:#92400e;border:1px solid #f2d29b}
+.pill-st.amber::before{content:'';width:6px;height:6px;border-radius:50%;background:#b45309;flex:none}
 .filter-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .filter-tabs{display:inline-flex;gap:4px;background:#f5f8ff;padding:4px;border-radius:12px;flex-wrap:wrap}
 .filter-tabs button{border:0;background:transparent;padding:6px 12px;font-size:12px;font-weight:600;color:var(--m);border-radius:8px}
@@ -364,10 +407,10 @@ body.in-dash #topnav{display:none}
 .dash-ctrls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .role-box{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #dce4f7;border-radius:99px;padding:4px 6px 4px 14px;font-size:12px;color:var(--m);box-shadow:0 4px 14px #3456b80d}
 .role-box select{border:0;background:#eef4ff;color:#1d4ed8;font-weight:600;padding:5px 12px;font-size:12px;border-radius:99px}
-.btn-soft{background:#fff;border:1px solid #dce4f7;color:var(--k);padding:8px 14px;font-size:12.5px;font-weight:600;white-space:nowrap}
-.btn-soft:hover{border-color:#2563eb;color:#2563eb}
-.btn-soft.guide{background:#eef4ff;border-color:#c7d9fc;color:#1d4ed8}
-.btn-soft.guide:hover{background:#dce9ff}
+.btn-soft{background:#fff;border:1px solid #cbd5e1;border-radius:10px;color:#0b1640;padding:8px 14px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.btn-soft:hover{border-color:#2563eb;color:#1d4ed8;background:#f8faff}
+.btn-soft.guide{background:#fff;border-color:#cbd5e1;color:#0b1640}
+.btn-soft.guide:hover{border-color:#2563eb;color:#1d4ed8;background:#f8faff}
 
 /* Queue View */
 .q-head{background:#fff;border:1px solid #e6edfc;border-radius:24px;padding:26px 28px;box-shadow:0 10px 30px #3456b810;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:18px;text-align:left}
@@ -396,37 +439,41 @@ body.in-dash #topnav{display:none}
 #head{grid-column:1/-1;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .head-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .case-id{font-size:15px;font-weight:700;color:var(--k)}
-.st-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 12px;border-radius:99px;background:#f3f6fe}
-.exp-badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:4px 12px;border-radius:99px}
-.exp-badge.warn{background:#fff5f4;color:var(--r);border:1px solid #f6c6c1}
-.exp-badge.ok{background:#e6f4ea;color:var(--g);border:1px solid #b7dfc4}
-.timer-badge{font-size:12px;font-weight:600;color:var(--m);background:#f5f8ff;padding:4px 10px;border-radius:99px}
+.st-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px;background:#fff;border:1px solid #d8e1f0;color:#0b1640}
+.st-dot{width:7px;height:7px;border-radius:50%;flex:none;display:inline-block}
+.exp-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;background:#fff}
+.exp-badge.warn{color:#b42318;border:1px solid #f0c4c0}
+.exp-badge.ok{color:#166534;border:1px solid #b7dfc4}
+.timer-badge{font-size:12px;font-weight:600;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;padding:4px 9px;border-radius:6px}
 .stepper{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.stepper span{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:#8c98b8;padding:4px 9px;border-radius:99px;background:#f7f9ff}
-.stepper span.done{color:#1d4ed8;background:#eef4ff}
-.stepper span.cur{color:#fff;background:#1d4ed8}
+.stepper span{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#475569;padding:4px 9px;border-radius:8px;background:transparent;border:1px solid transparent}
+.stepper span.done{color:#0b1640;background:#f8fafc;border-color:#e2e8f0}
+.stepper span.cur{color:#fff;background:#1d4ed8;border-color:#1d4ed8}
 
 #cv{display:flex;flex-direction:column;overflow:hidden;height:clamp(540px,65vh,680px);min-height:540px}
 #tools{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fafcff;border-bottom:1px solid #edf2fd;flex-wrap:wrap}
-#tools button,#tools input,#tools select{padding:6px 12px;font-size:12px;border-radius:10px}
-#tools .zgrp{display:inline-flex;background:#fff;border:1px solid var(--l);border-radius:10px;overflow:hidden}
+#tools button,#tools input,#tools select{padding:6px 12px;font-size:12px;border-radius:8px}
+#tools .zgrp{display:inline-flex;background:#fff;border:1px solid var(--l);border-radius:8px;overflow:hidden}
 #tools .zgrp button{border:0;border-radius:0;padding:6px 10px}
 #tools .zgrp button+button{border-left:1px solid var(--l)}
 #tools input{min-width:130px;flex:1;max-width:190px;background:#fff}
-#tools .btn-trace{margin-left:auto;background:#eef4ff;border-color:#c7d9fc;color:#1d4ed8;font-weight:600}
-#tools .btn-trace:hover{background:#dce9ff}
+#tools .btn-trace{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #cbd5e1;color:#0b1640;font-weight:600;border-radius:8px}
+#tools .btn-trace:hover{border-color:#2563eb;color:#1d4ed8;background:#f8faff}
 #cv-stage{position:relative;flex:1;min-height:0;background:radial-gradient(#d4dff7 1px,transparent 1px) 0 0/22px 22px,linear-gradient(#f0f5ff,#fff 68%)}
 #cv-stage>svg{width:100%;height:100%;touch-action:none;cursor:grab;display:block}
 #legend{padding:9px 16px;background:#fafcff;border-top:1px solid #edf2fd;font-size:11.5px;color:var(--m);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 
 /* Beginner-Friendly Guided Banner & Visual Story */
-.guide-card{background:linear-gradient(100deg,#ffffff,#f0f5ff 65%,#e8f0ff);border:1.5px solid #bfd4fc;border-radius:22px;padding:18px 22px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;box-shadow:0 12px 32px #2563eb14}
-.guide-card.done-all{background:linear-gradient(100deg,#ffffff,#ecfdf3 70%,#dcfce7);border-color:#86efac}
+.guide-card{background:#fff;border:1px solid #d8e1f0;border-radius:16px;padding:18px 22px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;box-shadow:0 4px 16px #0b16400a}
+.guide-card.done-all{background:#fff;border-color:#b7dfc4}
+.guide-card.empty{background:#fff;border-color:#d8e1f0}
 .guide-left{display:flex;align-items:flex-start;gap:14px;flex:1;min-width:260px}
-.guide-step{width:38px;height:38px;border-radius:12px;background:#1d4ed8;color:#fff;display:grid;place-items:center;font-size:15px;font-weight:700;flex:none;box-shadow:0 6px 14px #1d4ed833}
-.guide-card.done-all .guide-step{background:#15803d;box-shadow:0 6px 14px #15803d33}
-.guide-kicker{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#1d4ed8;margin-bottom:2px}
-.guide-card.done-all .guide-kicker{color:#15803d}
+.guide-step{width:36px;height:36px;border-radius:10px;background:#1d4ed8;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:700;flex:none;box-shadow:none}
+.guide-card.done-all .guide-step{background:#166534;box-shadow:none}
+.guide-card.empty .guide-step{background:#f8fafc;color:#334155;border:1px solid #d8e1f0;box-shadow:none}
+.guide-kicker{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#1d4ed8;margin-bottom:3px}
+.guide-card.done-all .guide-kicker{color:#166534}
+.guide-card.empty .guide-kicker{color:#475569}
 .guide-left h3{font-size:16px;font-weight:700;color:var(--k);margin:0 0 3px;line-height:1.3}
 .guide-left p{font-size:13px;color:var(--m);margin:0;line-height:1.5}
 .guide-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -454,7 +501,7 @@ body.in-dash #topnav{display:none}
 .st-inv small{display:block;font-size:11px;color:var(--m)}
 .st-inv b{display:block;font-size:14.5px;color:var(--k);margin:2px 0}
 .st-inv span{display:block;font-size:11.5px;color:var(--m)}
-.st-arrow{align-self:center;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#1d4ed8;background:#eef4ff;border:1px solid #d7e5fc;padding:4px 13px;border-radius:99px}
+.st-arrow{align-self:center;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#334155;background:#fff;border:1px solid #d8e1f0;padding:4px 12px;border-radius:8px}
 .st-fact{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .st-fact p{margin:0;font-size:12.5px;color:var(--m);line-height:1.55;flex:1;min-width:200px}
 
@@ -464,14 +511,14 @@ body.in-dash #topnav{display:none}
 .act-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .act-step{font-size:11px;font-weight:700;color:#2563eb;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
 .act-card.done .act-step{color:#15803d}
-.act-role{font-size:11px;font-weight:600;color:#1d4ed8;background:#eef4ff;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.act-role{font-size:11px;font-weight:600;color:#334155;background:#f8fafc;border:1px solid #d8e1f0;padding:2px 8px;border-radius:6px;white-space:nowrap}
 .act-title{font-size:13.5px;font-weight:700;color:var(--k);line-height:1.35}
 .act-desc{font-size:12px;color:var(--m);line-height:1.5}
 .act-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
-.act-btns button{padding:7px 12px;font-size:12px;border-radius:10px}
+.act-btns button{padding:7px 12px;font-size:12px;border-radius:8px}
 .act-btns button.p{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
-.act-btns button.switch{background:#eef4ff;border-color:#c7d9fc;color:#1d4ed8}
-.act-btns button.switch:hover{background:#dce9ff}
+.act-btns button.switch{background:#fff;border:1px solid #cbd5e1;color:#0b1640;font-weight:600}
+.act-btns button.switch:hover{border-color:#2563eb;color:#1d4ed8;background:#f8faff}
 
 #side{height:clamp(540px,65vh,680px);min-height:540px;overflow:hidden;display:flex;flex-direction:column}
 .side-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:12px 14px 10px;background:#fafcff;border-bottom:1px solid #edf2fd}
@@ -492,13 +539,13 @@ body.in-dash #topnav{display:none}
 #dock button.done{border-color:#b7dfc4}
 .dk-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dk-name{font-size:13.5px;font-weight:700;color:var(--k)}
-.dk-st{font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.dk-st{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap}
 .dk-mod{font-size:11px;color:var(--m);font-weight:500}
 .dk-res{font-size:12px;color:var(--m);line-height:1.45;font-weight:400}
 
 .g{transition:opacity .2s;cursor:pointer}.g text{font:600 11px Poppins,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:4px}.e{fill:none;transition:opacity .2s}.dim{opacity:.12}.beat rect{animation:b .8s infinite alternate}@keyframes b{to{stroke-width:7}}
-.chip{font-size:11.5px;padding:4px 11px;border-radius:99px;background:#f3f6fe;border-color:#dce5fa;color:#1d4ed8}
-.chip:hover{background:#e4edff}
+.chip{font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:8px;background:#fff;border:1px solid #cbd5e1;color:#0b1640}
+.chip:hover{border-color:#2563eb;color:#1d4ed8;background:#f8faff}
 mark{background:#fff1b8}
 .untrusted{display:block;margin:8px 0;padding:10px;border:1px dashed var(--r);border-radius:10px;background:#fff5f4;font-family:Poppins,sans-serif;font-size:12px}
 
@@ -510,9 +557,9 @@ mark{background:#fff1b8}
 .demo-modal h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0 0 8px;color:var(--k)}
 .demo-modal p{font-size:13.5px;color:var(--m);line-height:1.6;margin:0 auto 20px;max-width:44ch}
 .demo-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px;text-align:left}
-.demo-steps>div{background:#f7f9ff;border:1px solid #e6edfc;border-radius:14px;padding:12px}
-.demo-steps b{display:block;font-size:12px;color:#1d4ed8;margin-bottom:3px}
-.demo-steps span{display:block;font-size:11.5px;color:var(--m);line-height:1.4}
+.demo-steps>div{background:#f8fafc;border:1px solid #d8e1f0;border-radius:12px;padding:12px}
+.demo-steps b{display:block;font-size:12px;color:#0b1640;margin-bottom:3px}
+.demo-steps span{display:block;font-size:11.5px;color:#475569;line-height:1.45}
 .demo-acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .demo-acts .p{background:#1d4ed8;border-color:#1d4ed8;padding:11px 24px;font-size:13.5px}
 .demo-acts .p:hover{background:#1e40af}
@@ -522,7 +569,7 @@ mark{background:#fff1b8}
 #tour{display:none}
 .tour-banner{background:linear-gradient(95deg,#eef4ff,#f4f0ff 55%,#eef4ff);border:1px solid #c7d9fc;border-radius:18px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;box-shadow:0 8px 24px #2563eb14;position:relative;overflow:hidden}
 .tour-banner-left{display:flex;align-items:center;gap:12px;flex:1;min-width:260px}
-.tour-badge{font-size:11px;font-weight:700;color:#fff;background:#2563eb;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.tour-badge{font-size:11px;font-weight:700;color:#fff;background:#2563eb;padding:4px 10px;border-radius:6px;white-space:nowrap}
 .tour-banner h3{font-size:13.5px;font-weight:700;margin:0;color:var(--k)}
 .tour-banner p{font-size:12.5px;color:var(--m);margin:2px 0 0;line-height:1.45}
 .tour-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -551,11 +598,13 @@ body.page-ready nav,body.page-ready main{opacity:1;transform:none}
 @media(max-width:820px){.cards,.kpis{grid-template-columns:1fr 1fr}.big,.cmp,.inv-grid{grid-template-columns:1fr}.demo-steps{grid-template-columns:1fr}}
 @media(max-width:960px){.bento,.agents,.safe,.roles{grid-template-columns:1fr 1fr}.hc.sol,.agents .hc.wide{grid-column:span 2}.steps-panel{grid-template-columns:1fr}.sx-head{grid-template-columns:1fr;gap:12px}}
 @media(max-width:900px){nav{grid-template-columns:1fr auto;border-radius:24px}nav .nav-links{grid-column:1/-1;grid-row:2;justify-self:stretch;justify-content:center;flex-wrap:wrap}nav button.nav-link[aria-current]::after{bottom:2px}}
-@media(max-width:700px){.dash-wrap{padding:0 14px}#dock,.st-invs{grid-template-columns:1fr}.cards,.kpis,.demo-grid,.bento,.agents,.safe,.roles{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.hc.sol,.agents .hc.wide{grid-column:auto;grid-template-columns:1fr}.cta2{grid-template-columns:1fr;padding:30px 24px;text-align:center}.cta2 .acts{justify-content:center}.cta-mascot{margin:0 auto}.cta-mascot img{width:92px;height:92px}.ft{justify-content:center;text-align:center}#stage .t{padding:10px}#tour{left:14px;right:14px;width:auto}nav{padding:10px 12px}}
+@media(max-width:700px){.dash-wrap{padding:0 14px}#dock,.st-invs{grid-template-columns:1fr}.cards,.kpis,.demo-grid,.bento,.agents,.safe,.roles{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.hc.sol,.agents .hc.wide{grid-column:auto;grid-template-columns:1fr}.cta2{grid-template-columns:1fr;padding:30px 24px;text-align:center}.cta2 .acts{justify-content:center}.cta-mascot{margin:0 auto}.cta-mascot img{width:92px;height:92px}.ft{justify-content:center;text-align:center}.case-box{padding:0;border-radius:20px}.case-bar{padding:10px 12px;justify-content:center}.case-tab{min-height:44px;font-size:12px;padding:8px 10px}.case-body{padding:16px 14px 16px}.case-scan{min-height:44px;font-size:13px}.case-signals{grid-template-columns:1fr}.sources-strip{padding:12px 14px}.sw{flex-wrap:wrap;justify-content:center;border-radius:16px}.sw button{min-height:44px;font-size:12.5px;padding:8px 14px}#stage{height:350px}#stage .t,#stage.on .t{padding:8px 6px}#stage .t{top:20px;height:206px}#stage.on .t{height:106px;top:20px}#stage .t .inv-id,#stage.on .t .inv-id{font-size:9px;padding:2px 6px;border-radius:6px;white-space:nowrap}#stage .t strong,#stage.on .t strong{font-size:clamp(8.5px,2.5vw,11.5px);margin:8px 0 4px;letter-spacing:-.04em;white-space:nowrap}#stage .t .inv-v,#stage.on .t .inv-v{font-size:10px;line-height:1.25}#stage .t small{font-size:10px;line-height:1.3}#tour{left:14px;right:14px;width:auto}nav{padding:10px 12px}input,select,textarea,.field input,.field select,.field textarea,.top-search input,#tools input,#tools select{font-size:16px}.chip,.side-tabs button,#tools button,.filter-tabs button,.act-btns button{min-height:44px;display:inline-flex;align-items:center;justify-content:center}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.sr{opacity:1!important;transform:none!important}nav,main{opacity:1!important;transform:none!important}}
 </style></head><body>
 <div id="entry-curtain" aria-hidden="true"><svg viewBox="0 0 1440 70" preserveAspectRatio="none"><path d="M0,0 L1440,0 L1440,0 Q720,70 0,0 Z"></path></svg></div>
 <nav id="topnav"></nav>
 <main id="app"></main><div id="tour" hidden></div><div id="demoModal" class="demo-bg" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),rp=n=>'Rp'+Math.round(Number(n)||0).toLocaleString('id-ID'),app=$('#app');
 const SUPABASE_URL='https://ekaojvtpcajdpcyvkxkx.supabase.co';
@@ -577,6 +626,9 @@ const DEFAULT_USERS=[
   {name:'Admin Nusantara',email:'admin@nusantaralogistik.co.id',pass:'jeli2026',role:'Admin Perusahaan'}
 ];
 let COMPANY_MEMBERS=[...DEFAULT_USERS],authUser=null,authBusy=false,authMode='signin',authMsg='',authErr='',authOk='',pendingEmail='',inRecoveryFlow=false,resendSec=0,resendTimer=null,wantDash=false,navSec='home',sbReady=false;
+let COMPANY={id:'COMP-NLD-01',name:'PT Nusantara Logistik & Distribusi'},COMPANY_CONTRACTS=[],signupType='new_company',copyCodeFeedback='';
+let isLoggingIn=false,navScrollLockUntil=0,navScrollRaf=0;
+const isDemoCompany=()=>COMPANY.id==='COMP-NLD-01';
 
 function startResendCooldown(seconds=60){
   if(resendTimer)clearInterval(resendTimer);
@@ -594,11 +646,40 @@ function startResendCooldown(seconds=60){
     if(resendSec<=0){clearInterval(resendTimer);resendTimer=null}
   },1000);
 }
+function syncNavActive(){
+  const nav=$('#topnav');
+  if(!nav)return;
+  const onHome=v==='home';
+  nav.querySelectorAll('.nav-link[data-sec]').forEach(btn=>{
+    if(onHome&&btn.dataset.sec===navSec)btn.setAttribute('aria-current','page');
+    else btn.removeAttribute('aria-current');
+  });
+  const dashBtn=nav.querySelector('.nav-link[data-v="dashboard"]');
+  if(dashBtn){
+    if(v==='dashboard')dashBtn.setAttribute('aria-current','page');
+    else dashBtn.removeAttribute('aria-current');
+  }
+}
+const cancelNavLock=()=>{navScrollLockUntil=0};
+addEventListener('wheel',cancelNavLock,{passive:true});
+addEventListener('touchstart',cancelNavLock,{passive:true});
+addEventListener('keydown',e=>{if(/ArrowUp|ArrowDown|PageUp|PageDown|Home|End| /.test(e.key))cancelNavLock()},{passive:true});
 addEventListener('scroll',()=>{
-  if(typeof v==='undefined'||v!=='home')return;
-  let cur='home';
-  ['cara-kerja','agen-ai','keamanan'].forEach(id=>{const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<200)cur=id});
-  if(cur!==navSec){navSec=cur;renderNav()}
+  if(typeof v==='undefined'||v!=='home'||navScrollRaf)return;
+  navScrollRaf=requestAnimationFrame(()=>{
+    navScrollRaf=0;
+    if(Date.now()<navScrollLockUntil)return;
+    let cur='home';
+    if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-40){
+      cur='keamanan';
+    }else{
+      ['cara-kerja','agen-ai','keamanan'].forEach(id=>{
+        const el=document.getElementById(id);
+        if(el&&el.getBoundingClientRect().top<220)cur=id;
+      });
+    }
+    if(cur!==navSec){navSec=cur;syncNavActive()}
+  });
 },{passive:true});
 
 function loadUsers(){return COMPANY_MEMBERS;}
@@ -633,9 +714,9 @@ function isBaseAdmin(){
   const r=typeof ROLE_DEFS!=='undefined'?ROLE_DEFS.find(x=>x.name===authUser.baseRole):null;
   return !!(r&&r.perms&&r.perms.admin);
 }
-/* Dropdown Simulasi Jabatan HANYA muncul untuk Akun Demo Akses Cepat ATAU Akun Admin */
+/* Dropdown Simulasi Jabatan HANYA muncul untuk Akun Demo Akses Cepat */
 function canSwitchRole(){
-  return !!(authUser&&(authUser.isDemo||isBaseAdmin()));
+  return !!(authUser&&authUser.isDemo);
 }
 /* Admin pada jabatan aslinya dapat mengeksekusi seluruh langkah dashboard */
 function canRunGateRole(reqRole){
@@ -874,7 +955,7 @@ function rebuildGraphForIncident(inc){
   const gap=cnt===1?0:Math.min(185,Math.round(370/Math.max(1,cnt-1)));
   const startY=cnt===1?295:Math.max(85,Math.round(295-((cnt-1)*gap)/2));
 
-  const nodes=[['co','Rek. Perusahaan','bank',60,300,1,0,`Sumber dana Payment Run ${inc.run_id||POLICY.runCode} (PT Nusantara Logistik & Distribusi).`]];
+  const nodes=[['co','Rek. Perusahaan','bank',60,300,1,0,`Sumber dana Payment Run ${inc.run_id||POLICY.runCode} (${COMPANY.name}).`]];
   const edges=[];
   const focus0=['bca'],focus1=[],step1=['co'],step2=[],step3=['bca'],step4=[];
 
@@ -945,7 +1026,7 @@ function rebuildGraphForIncident(inc){
     [`Klaster mencakup ${invs.length} tagihan dengan ${inc.failed_count} temuan aturan deterministik.`,step1],
     [inc.velocity?`Disetujui oleh ${appr} hanya dalam ${inc.velocity.span} menit.`:`Diajukan melalui penyetuju ERP ${appr}.`,step2],
     [`Bermuara ke rekening tujuan ${inc.shared_bank} (diubah ${minBankDays} hari lalu).`,step3],
-    [inc.shortfall_total>0?`Goods Receipt gudang mencatat ${rp(inc.gr_total)} — selisih ${rp(inc.shortfall_total)} wajib diverifikasi.`:`Total nilai fisik Goods Receipt tercatat ${rp(inc.gr_total)}.`,step4]
+    [inc.shortfall_total>0?`Goods Receipt gudang mencatat ${rp(inc.gr_total)}, selisih ${rp(inc.shortfall_total)} wajib diverifikasi.`:`Total nilai fisik Goods Receipt tercatat ${rp(inc.gr_total)}.`,step4]
   ];
   vb=[0,0,1120,630];
   pos=Object.fromEntries(N.map(n=>[n[0],[n[3],n[4]]]));
@@ -967,16 +1048,24 @@ function selectIncidentByIndex(idx){
 
 function reset(){
   clearInterval(timer);
-  isCustomBatch=false;
+  isCustomBatch=!isDemoCompany();
   customMailDraft='';
   selectedCsvFile=null;
   csvNote='';
-  POLICY.runCode='PR-2026-W52';
   activeRole=authUser?.role||'Staf AP';
-  RAW_INVOICES=buildDefaultRawInvoices();
-  CLEARED_CLUSTERS=POLICY.contractActive?[{id:'INC-2026-02',vendor_name:'PT Mitra Kemasan Sejahtera',contract_id:'KPR-2026-09',invoices:RAW_INVOICES.slice(3,6)}]:[];
-  INCIDENTS=[makeDefaultIncidentObject()];
-  INV_LIST=buildInvListFromRaw();
+  if(isDemoCompany()){
+    POLICY.runCode='PR-2026-W52';
+    RAW_INVOICES=buildDefaultRawInvoices();
+    CLEARED_CLUSTERS=POLICY.contractActive?[{id:'INC-2026-02',vendor_name:'PT Mitra Kemasan Sejahtera',contract_id:'KPR-2026-09',invoices:RAW_INVOICES.slice(3,6)}]:[];
+    INCIDENTS=[makeDefaultIncidentObject()];
+    INV_LIST=buildInvListFromRaw();
+  }else{
+    POLICY.runCode='Belum ada batch';
+    RAW_INVOICES=[];
+    CLEARED_CLUSTERS=[];
+    INCIDENTS=[];
+    INV_LIST=[];
+  }
   selectIncidentByIndex(0);
 }
 
@@ -1013,7 +1102,7 @@ function statusInfo(){
 function renderNav(){
   const nav=$('#topnav');
   if(!nav)return;
-  const logo=`<a href="./index.html" class="logo" title="Kembali ke halaman pembuka" aria-label="Jeli"><span class="mascot"><img src="./assets/jeli-mascot.png" alt=""></span><img class="wordmark" src="./assets/jeli-wordmark.png" alt="Jeli"></a>`;
+  const logo=`<a href="./index.html" class="logo" title="Kembali ke halaman pembuka" aria-label="Jeli"><span class="mascot"><img src="./assets/jeli-mascot.png" alt="" width="256" height="256" fetchpriority="high"></span><img class="wordmark" src="./assets/jeli-wordmark.png" alt="Jeli" width="883" height="427" fetchpriority="high"></a>`;
   const onHome=v==='home';
   const links=[['home','Home'],['cara-kerja','Cara Kerja'],['agen-ai','Agen AI'],['keamanan','Keamanan']]
     .map(([id,t])=>`<button class="nav-link" data-sec="${id}" ${onHome&&navSec===id?'aria-current="page"':''}>${t}</button>`).join('');
@@ -1071,8 +1160,8 @@ function observeReveal(){
   if(io)io.disconnect();
   if(v=='dashboard'&&dashTab=='case')return;
   const groups=[
-    {sel:'.w > h1:first-child, .w > p.m, .w > button.p, .w > .sw, #stage, .auth-card',stagger:65},
-    {sel:'.sec-title, .sec-sub, .w > h2, #map, .cta-band, .metrics, .sx-head, .sx-center > .eyebrow, .sx-center > .sx-h, .sx-center > .sx-p, .steps-panel, .cta2',stagger:0},
+    {sel:'.w > h1:first-child, .w > p.m, .w > button.p, .case-box, .auth-card',stagger:65},
+    {sel:'.sec-title, .sec-sub, .w > h2, #map, .cta-band, .metrics, .sources-strip, .sx-head, .sx-center > .eyebrow, .sx-center > .sx-h, .sx-center > .sx-p, .steps-panel, .cta2',stagger:0},
     {sel:'.cards > div, .kpis > div, .cmp > div, .inv-grid > div, .bento > .hc, .agents > .hc, .safe > .hc, .roles > .hc',stagger:65},
     {sel:'.w > .line',stagger:50},
     {sel:'.big > p',stagger:85}
@@ -1105,12 +1194,106 @@ function draw(){
   observeReveal();
   showDemoModal();
   showTour();
+  cd();
+}
+
+let heroCaseIdx=0,heroDetected=false;
+const HERO_CASES=[
+  {
+    id:'split',
+    tab:'Kasus 1: Pemecahan Tagihan',
+    kicker:'Contoh Batch PR-2026-W52 · Split Purchasing',
+    manualStatus:'Lolos Cek Manual',
+    manualTone:'safe',
+    detectedStatus:'Ditahan Sebelum Transfer',
+    detectedTone:'danger',
+    manualDesc:'Pada pemeriksaan biasa, ketiga tagihan ini masing-masing di bawah Rp50 jt sehingga terlihat aman untuk ditransfer.',
+    detectedDesc:'Jeli memetakan relasi lintas pemasok dan menahan pencairan karena 3 tagihan mengarah ke 1 rekening baru yang sama.',
+    ctaLabel:'Pindai dengan Jeli',
+    noteColor:'#15803d',
+    cards:[
+      ['INV-8801',47500000,'CV Sumber Jaya','✓ di bawah ambang Rp50 jt'],
+      ['INV-8802',48200000,'PT Bintang Niaga','✓ di bawah ambang Rp50 jt'],
+      ['INV-8803',49300000,'UD Karya Mandiri','✓ di bawah ambang Rp50 jt']
+    ],
+    total:145000000,
+    verdict:'3 pemasok bermuara ke 1 rekening baru (BCA ****8842)',
+    signals:[
+      ['Rekening baru 5 hari','Melanggar masa tenang 14 hari'],
+      ['Selisih gudang Rp62 jt','3-way match PO/GR gagal'],
+      ['Domain palsu & injeksi','Email sumberjaya-l0gistik.id diisolasi']
+    ]
+  },
+  {
+    id:'contract',
+    tab:'Kasus 2: Kontrak Payung Sah',
+    kicker:'Contoh Batch PR-2026-W52 · Uji Anti Salah Blokir',
+    manualStatus:'Berisiko Salah Blokir',
+    manualTone:'warn',
+    detectedStatus:'Lolos Aman (Kontrak Sah)',
+    detectedTone:'safe',
+    manualDesc:'Tiga tagihan berurutan dari satu pemasok ini bernilai Rp141 jt. Aturan kaku tanpa konteks kontrak berisiko menahannya.',
+    detectedDesc:'Challenge Agent menemukan kontrak payung KPR-2026-09 aktif dan barang diterima 100%, sehingga pembayaran tetap aman berjalan.',
+    ctaLabel:'Verifikasi dengan Jeli',
+    noteColor:'#92400e',
+    cards:[
+      ['INV-8804',46000000,'PT Mitra Kemasan','! 3 tagihan beruntun'],
+      ['INV-8805',47000000,'PT Mitra Kemasan','! 3 tagihan beruntun'],
+      ['INV-8806',48000000,'PT Mitra Kemasan','! 3 tagihan beruntun']
+    ],
+    total:141000000,
+    verdict:'Kontrak payung KPR-2026-09 aktif · Rekening tetap BCA ****7100',
+    signals:[
+      ['Kontrak KPR-2026-09 aktif','Plafon sah s.d. Rp180 jt per run'],
+      ['3-way match lengkap 100%','Selisih Goods Receipt Rp0'],
+      ['Rekening lama konsisten','Tidak ada perubahan rekening baru']
+    ]
+  }
+];
+function heroSignalsHtml(c){
+  const safe=c.id==='contract';
+  return c.signals.map(s=>`<div class="sig-item${safe?' safe':''}"><i aria-hidden="true"></i><div><b>${esc(s[0])}</b><small>${esc(s[1])}</small></div></div>`).join('');
+}
+function syncHeroCase(swapCards){
+  const c=HERO_CASES[heroCaseIdx];if(!c)return;
+  document.querySelectorAll('[data-hcase]').forEach(x=>x.setAttribute('aria-pressed',Number(x.dataset.hcase)===heroCaseIdx?'true':'false'));
+  document.querySelectorAll('.sw [data-sw]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.sw===(heroDetected?'1':'0')?'true':'false'));
+  const kicker=$('#caseKicker'),desc=$('#caseDesc'),st=$('#caseStatus'),stage=$('#stage'),sigs=$('#caseSignals');
+  if(kicker)kicker.textContent=c.kicker;
+  if(desc)desc.textContent=heroDetected?c.detectedDesc:c.manualDesc;
+  if(st){
+    st.className=`case-status ${heroDetected?c.detectedTone:c.manualTone}`;
+    st.innerHTML=`<i aria-hidden="true"></i>${esc(heroDetected?c.detectedStatus:c.manualStatus)}`;
+  }
+  if(stage){
+    stage.classList.toggle('on',heroDetected);
+    stage.classList.toggle('safe',c.id==='contract');
+    if(swapCards){
+      stage.querySelectorAll('.t').forEach((card,i)=>{
+        const a=c.cards[i];if(!a)return;
+        const idEl=card.querySelector('.inv-id'),amtEl=card.querySelector('strong'),vEl=card.querySelector('.inv-v'),nEl=card.querySelector('small');
+        if(idEl)idEl.textContent=a[0];
+        if(amtEl)amtEl.textContent=rp(a[1]);
+        if(vEl)vEl.textContent=a[2];
+        if(nEl){nEl.textContent=a[3];nEl.style.color=c.noteColor}
+      });
+      const meetB=$('#meet b'),meetSpan=$('#meet .meet-pill span'),scanBtn=stage.querySelector('.case-scan');
+      if(meetB)meetB.textContent=rp(c.total);
+      if(meetSpan)meetSpan.textContent=c.verdict;
+      if(scanBtn)scanBtn.textContent=`${c.ctaLabel} →`;
+    }
+  }
+  if(sigs){
+    if(swapCards||!sigs.children.length)sigs.innerHTML=heroSignalsHtml(c);
+    sigs.hidden=!heroDetected;
+  }
 }
 
 /* =========================================================
-   1. BERANDA — Homepage Informasi Lengkap Tentang JELI
+   1. BERANDA: Homepage Informasi Lengkap Tentang JELI
    ========================================================= */
 function home(){
+  const hc=HERO_CASES[heroCaseIdx];
   const ico=(d,c='currentColor',w=1.8)=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const STEPS=[
     ['Deteksi Pra-Transfer','Pindai klaster tagihan sebelum jadwal transfer.'],
@@ -1135,17 +1318,34 @@ function home(){
   const doc=(x,y)=>`<g transform="translate(${x} ${y})"><rect width="50" height="62" rx="10" fill="#fff" stroke="#cfe0fc" stroke-width="1.5"/><rect x="10" y="13" width="18" height="5" rx="2.5" fill="#2563eb"/><rect x="10" y="25" width="30" height="4" rx="2" fill="#dbe6fd"/><rect x="10" y="35" width="24" height="4" rx="2" fill="#dbe6fd"/><rect x="10" y="45" width="28" height="4" rx="2" fill="#e6edfc"/></g>`;
   app.innerHTML=`<div class="w">
     <section class="hero" id="home">
-      <span class="hero-badge"><b>Pra-Pembayaran</b>Deteksi fraud sebelum dana terkirim</span>
       <h1>Cegah Fraud Pembayaran <em>Sebelum Terjadi</em></h1>
       <p class="hero-sub">Investigasi multi-agent AI untuk B2B. AI menganalisis, kode memutuskan, dan manusia menyetujui.</p>
       <div class="hero-cta">
-        <button class="btn-start" data-v="dashboard">${authUser?'Buka Dashboard':'Coba Demo Gratis'}<span>↗</span></button>
-        <button class="btn-demo" data-sec="cara-kerja">▶&nbsp; Lihat Cara Kerja</button>
+        <button class="btn-start" data-v="dashboard">${authUser?'Buka Dashboard':'Masuk ke Workspace'}<span aria-hidden="true">↗</span></button>
+        <button class="btn-demo" data-sec="cara-kerja">Lihat Cara Kerja</button>
       </div>
     </section>
 
-    <div class="sw"><button data-sw="0" aria-pressed="true">Tampak Terpisah</button><button data-sw="1" aria-pressed="false">Relasi Terhubung</button></div>
-    <div id="stage"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${[18,50,82].map(x=>`<path pathLength="1" vector-effect="non-scaling-stroke" d="M${x} 35C${x} 56 50 48 50 68"/>`).join('')}</svg>${V.map((a,i)=>`<div class="t" data-i="${i}" style="left:${[3,35.5,68][i]}%"><span class="inv-id n">INV-${a[1]}</span><strong class="n">${rp(a[2])}</strong><span class="inv-v">${a[0]}</span><small style="color:var(--g)">✓ di bawah ambang Rp50 jt</small></div>`).join('')}<div id="meet"><span class="meet-pill"><b class="n">Rp145.000.000</b><span>⚠ 3 pemasok bermuara ke 1 rekening baru</span></span></div></div>
+    <div class="case-box">
+      <div class="case-bar">
+        <div class="case-tabs" role="group" aria-label="Pilih skenario contoh kasus">
+          ${HERO_CASES.map((c,i)=>`<button type="button" class="case-tab" data-hcase="${i}" aria-pressed="${i===heroCaseIdx?'true':'false'}">${esc(c.tab)}</button>`).join('')}
+        </div>
+        <span id="caseStatus" class="case-status ${heroDetected?hc.detectedTone:hc.manualTone}"><i aria-hidden="true"></i>${esc(heroDetected?hc.detectedStatus:hc.manualStatus)}</span>
+      </div>
+      <div class="case-body">
+        <div class="case-head">
+          <span id="caseKicker" class="case-kicker">${esc(hc.kicker)}</span>
+          <p id="caseDesc" class="case-desc">${esc(heroDetected?hc.detectedDesc:hc.manualDesc)}</p>
+        </div>
+        <div class="sw" role="group" aria-label="Pilih tampilan contoh kasus">
+          <button type="button" data-sw="0" aria-pressed="${heroDetected?'false':'true'}">Cek Manual (Satu per Satu)</button>
+          <button type="button" data-sw="1" aria-pressed="${heroDetected?'true':'false'}">Deteksi Jeli (Terkoneksi)</button>
+        </div>
+        <div id="stage" class="${heroDetected?'on':''}${hc.id==='contract'?' safe':''}"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${[17.5,50,82.5].map(x=>`<path vector-effect="non-scaling-stroke" d="M${x} 30C${x} 54 50 48 50 72"/>`).join('')}</svg>${hc.cards.map((a,i)=>`<div class="t" data-i="${i}" style="left:${[3,35.5,68][i]}%"><span class="inv-id n">${esc(a[0])}</span><strong class="n">${rp(a[1])}</strong><span class="inv-v">${esc(a[2])}</span><small style="color:${hc.noteColor}">${esc(a[3])}</small></div>`).join('')}<div class="stage-cta"><button type="button" class="btn-brand case-scan" data-sw="1">${esc(hc.ctaLabel)} &rarr;</button></div><div id="meet"><span class="meet-pill"><b class="n">${rp(hc.total)}</b><span>${esc(hc.verdict)}</span></span></div></div>
+        <div id="caseSignals" class="case-signals"${heroDetected?'':' hidden'}>${heroSignalsHtml(hc)}</div>
+      </div>
+    </div>
 
     <div class="metrics">
       <div><b class="n">Rp0</b><span>Dana dilepas AI</span></div>
@@ -1153,12 +1353,20 @@ function home(){
       <div><b>5 Aturan</b><span>Validasi kode murni</span></div>
       <div><b>SHA-256</b><span>Jejak audit terkunci</span></div>
     </div>
+    <div class="sources-strip" aria-label="Sumber data yang dipindai">
+      <small>Memeriksa lintas 5 sumber pra-transfer:</small>
+      <span>Daftar Tagihan (CSV)</span>
+      <span>PO &amp; Goods Receipt</span>
+      <span>Log Ubah Rekening</span>
+      <span>Email Pemasok</span>
+      <span>Kontrak Payung</span>
+    </div>
 
     <!-- MENGAPA JELI -->
     <section class="sx" id="mengapa">
       <div class="sx-head">
         <div><span class="eyebrow">Latar Belakang</span><h2 class="sx-h">Mengapa Jeli<br>Dibutuhkan?</h2></div>
-        <div><p class="sx-p">Menutup celah pemeriksaan manual, aturan kaku, dan AI tanpa pagar dalam satu alur pra-pembayaran.</p><button class="btn-ghost" data-sec="cara-kerja">Lihat Cara Kerja →</button></div>
+        <div><p class="sx-p">Menutup celah pemeriksaan manual, aturan kaku, dan AI tanpa pagar dalam satu alur pra-pembayaran.</p><button class="btn-ghost" data-sec="cara-kerja">Lihat Cara Kerja</button></div>
       </div>
       <div class="bento">
         <div class="hc"><span class="tag">Masalah 01</span><h3>Pemeriksaan Manual</h3><p>Cek dokumen satu per satu membuat pola lintas vendor mudah terlewat.</p>
@@ -1167,7 +1375,7 @@ function home(){
           <div class="ill-box"><svg viewBox="0 0 280 132" aria-hidden="true"><path d="M22 114h236M22 86h236M22 58h236" stroke="#e6edfc" stroke-width="1"/>${[24,36,46,54,68,72,76].map((h,i)=>`<rect x="${34+i*32}" y="${114-h}" width="20" height="${h}" rx="6" fill="${h>=68?'#2563eb':'#cfe0fc'}"/>`).join('')}<path d="M22 32h236" stroke="#1d4ed8" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="172" y="10" width="86" height="19" rx="9.5" fill="#fff" stroke="#cfe0fc"/><text x="215" y="23" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1d4ed8">Batas Rp50 jt</text></svg></div></div>
         <div class="hc"><span class="tag">Masalah 03</span><h3>AI Tanpa Pagar</h3><p>AI yang bebas menghitung sendiri berisiko dan sulit diaudit.</p>
           <div class="ill-box"><svg viewBox="0 0 280 132" aria-hidden="true"><circle cx="140" cy="66" r="44" fill="none" stroke="#dbe6fd" stroke-width="1.2" stroke-dasharray="4 4"/><g stroke="#b8cdfa" stroke-width="1.5" fill="none"><path d="M140 66L66 34M140 66L66 98M140 66L214 34M140 66L214 98"/></g>${[[66,34],[66,98],[214,34],[214,98]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="13" fill="#fff" stroke="#2563eb" stroke-width="1.6"/><text x="${x}" y="${y+4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">!</text>`).join('')}<rect x="114" y="47" width="52" height="38" rx="12" fill="#2563eb"/><text x="140" y="71" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">AI</text></svg></div></div>
-        <div class="hc sol-label"><img src="./assets/jeli-mascot.png" alt=""><div><span class="tag" style="color:#1d4ed8">Solusi</span><h3>Pendekatan Jeli</h3><p style="color:#3b4a75">Satu alur terukur untuk AI, kode, dan manusia.</p></div></div>
+        <div class="hc sol-label"><img src="./assets/jeli-mascot.png" alt="" width="256" height="256"><div><span class="tag" style="color:#1d4ed8">Solusi</span><h3>Pendekatan Jeli</h3><p style="color:#3b4a75">Satu alur terukur untuk AI, kode, dan manusia.</p></div></div>
         <div class="hc sol"><div><span class="tag" style="color:#2563eb">Arsitektur Terpadu</span><h3>Multi-Agent + Kode + Manusia</h3><p>AI beradu bukti, kode menghitung pasti, dan manusia berwenang mengesahkan.</p></div>
           <svg class="ill flow" viewBox="0 -20 320 150" aria-hidden="true"><path d="M0 112C40 108 60 96 90 88S140 60 170 62 230 30 260 26 300 12 320 8V130H0z" fill="#eef4ff"/><path d="M0 112C40 108 60 96 90 88S140 60 170 62 230 30 260 26 300 12 320 8" fill="none" stroke="#2563eb" stroke-width="2.4"/>${[[56,98,'AI'],[170,62,'Kode'],[278,22,'Manusia']].map(([x,y,t])=>`<circle cx="${x}" cy="${y}" r="6" fill="#fff" stroke="#2563eb" stroke-width="2.5"/><rect x="${x-32}" y="${y-36}" width="64" height="22" rx="11" fill="#fff" stroke="#cfe0fc"/><text x="${x}" y="${y-21}" text-anchor="middle" font-size="11" font-weight="600" fill="#0b1640">${t}</text>`).join('')}</svg></div>
       </div>
@@ -1181,7 +1389,7 @@ function home(){
       <div class="steps-panel">
         <div class="steps">${STEPS.map((s,i)=>`<button class="step${i===stepIdx?' on':''}" data-step="${i}"><span class="num">${i+1}</span><span><b>${s[0]}</b><small>${s[1]}</small></span><span class="bar"><i></i></span></button>`).join('')}</div>
         <div class="pv-shell">
-          <div class="pv-bar"><span><i></i><i></i><i></i></span><small>Payment Run PR-2026-W52</small><span class="pv-live">Live AI</span></div>
+          <div class="pv-bar"><span><i></i><i></i><i></i></span><small>Payment Run PR-2026-W52</small><span class="pv-live">Simulasi Alur</span></div>
           <div class="preview" id="pv">${pv(stepIdx)}</div>
         </div>
       </div>
@@ -1191,10 +1399,10 @@ function home(){
     <section class="sx" id="agen-ai">
       <div class="sx-head">
         <div><span class="eyebrow">Agen AI</span><h2 class="sx-h">4 Agen AI yang<br>Saling Menguji</h2></div>
-        <div><p class="sx-p">Strategi dual-model: hasil worker diuji critic beda model agar bebas bias.</p><button class="btn-ghost" data-v="dashboard">Coba di Dashboard →</button></div>
+        <div><p class="sx-p">Strategi dual-model: hasil worker diuji critic beda model agar bebas bias.</p><button class="btn-ghost" data-v="dashboard">Coba di Dashboard</button></div>
       </div>
       <div class="agents">${A.map((a,i)=>{const g=AG[i],wide=i===0||i===3;
-        const head=`<div class="ag-top"><div class="ag-ico">${ico(g[0])}</div><span class="ag-model">${esc(a[1])}</span></div><h3>${esc(a[0])}</h3><p>${g[1]}</p><span class="ag-out">● ${g[2]}</span>`;
+        const head=`<div class="ag-top"><div class="ag-ico">${ico(g[0])}</div><span class="ag-model">${esc(a[1])}</span></div><h3>${esc(a[0])}</h3><p>${g[1]}</p><span class="ag-out">${g[2]}</span>`;
         const art=i===0?`<svg class="ill" style="background:#f5f8ff;border:1px solid #e6edfc;border-radius:16px;margin-top:0" viewBox="0 0 280 144" aria-hidden="true"><g stroke="#b8cdfa" stroke-width="1.6" fill="none"><path d="M52 34C92 34 94 72 132 72M52 72H132M52 110C92 110 94 72 132 72M132 72H192"/></g>${[[38,34,'V1'],[38,72,'V2'],[38,110,'V3']].map(([x,y,t])=>`<circle cx="${x}" cy="${y}" r="14" fill="#fff" stroke="#cfe0fc" stroke-width="1.5"/><text x="${x}" y="${y+3.5}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">${t}</text>`).join('')}<circle cx="132" cy="72" r="18" fill="#2563eb"/><path d="M126 72l4 4 8-9" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="190" y="54" width="76" height="36" rx="12" fill="#2563eb"/><text x="228" y="70" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">BCA 8842</text><text x="228" y="82" text-anchor="middle" font-size="8.5" fill="#dbe8ff">1 rekening</text></svg>`
           :i===3?`<div class="gates">${['HELD','Callback','3-Way','Audit'].map(t=>`<div><span>${ico('M5 12l5 5 9-10','#fff',2.4)}</span><small>${t}</small></div>`).join('<i></i>')}<code class="n">SHA-256 · 9f2c…a71e</code></div>`:'';
         return wide?`<div class="hc wide"><div>${head}</div>${art}</div>`:`<div class="hc">${head}</div>`}).join('')}</div>
@@ -1214,9 +1422,9 @@ function home(){
       <h2 class="sx-h">Peran yang Jelas di Setiap Tahap</h2>
       <p class="sx-p">Cepat, akurat, dan dapat diaudit karena tiap pihak bekerja sesuai porsinya.</p>
       <div class="roles">
-        <div class="hc"><div class="top"><span>2 Model Berbeda</span><span class="arr">↗</span></div><div class="viz"><div class="wave">${[30,52,40,70,58,92,110,92,64,80,46,60,34].map((h,i)=>`<i class="${i===6?'c':i%4===1?'r':''}" style="height:${h}px;animation-delay:${i*90}ms"></i>`).join('')}</div></div><h3>AI Berargumen</h3><p>Menyusun temuan dan menguji sanggahan secara objektif.</p></div>
-        <div class="hc"><div class="top"><span>100% Deterministik</span><span class="arr">↗</span></div><div class="viz"><div class="blob"><div><b>5</b><small>aturan kontrol</small></div></div></div><h3>Kode Memutuskan</h3><p>Menghitung eksposur dan memvalidasi kontrak secara pasti.</p></div>
-        <div class="hc"><div class="top"><span>Kendali Manusia</span><span class="arr">↗</span></div><div class="viz"><div class="donut"><div><b>4/4</b><small>gate lolos</small></div></div></div><h3>Manusia Menyetujui</h3><p>Menahan transaksi berisiko dan mengunci audit SHA-256.</p></div>
+        <div class="hc"><div class="top"><span>2 Model Berbeda</span></div><div class="viz"><svg viewBox="0 0 220 120" width="220" height="120" aria-hidden="true"><rect x="6" y="34" width="68" height="52" rx="12" fill="#2563eb"/><text x="40" y="57" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Model A</text><text x="40" y="72" text-anchor="middle" font-size="9" fill="#dbeafe">Analisis</text><rect x="146" y="34" width="68" height="52" rx="12" fill="#0b1640"/><text x="180" y="57" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Model B</text><text x="180" y="72" text-anchor="middle" font-size="9" fill="#cbd5e1">Penguji</text><path d="M80 48h56m-6-5l6 5-6 5" fill="none" stroke="#93b4fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M140 72H84m6-5l-6 5 6 5" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="77" y="10" width="66" height="20" rx="10" fill="#f8fafc" stroke="#d8e1f0"/><text x="110" y="23.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0b1640">Uji Silang</text></svg></div><h3>AI Berargumen</h3><p>Menyusun temuan dan menguji sanggahan secara objektif.</p></div>
+        <div class="hc"><div class="top"><span>100% Deterministik</span></div><div class="viz"><svg viewBox="0 0 220 120" width="220" height="120" aria-hidden="true"><rect x="10" y="12" width="200" height="96" rx="14" fill="#f8faff" stroke="#cfe0fc" stroke-width="1.2"/><text x="48" y="64" text-anchor="middle" font-size="34" font-weight="800" fill="#1d4ed8">5</text><text x="48" y="81" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">aturan</text><text x="48" y="92" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">kontrol</text><line x1="86" y1="24" x2="86" y2="96" stroke="#e2e8f0" stroke-width="1"/><g transform="translate(100 25)">${[0,15,30,45,60].map(y=>`<rect x="0" y="${y}" width="10" height="10" rx="3" fill="#2563eb"/><path d="M2.5 ${y+5.2}l1.8 1.8 3.2-3.5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="${y+2.5}" width="76" height="5" rx="2.5" fill="#dbe6fd"/>`).join('')}</g></svg></div><h3>Kode Memutuskan</h3><p>Menghitung eksposur dan memvalidasi kontrak secara pasti.</p></div>
+        <div class="hc"><div class="top"><span>Kendali Manusia</span></div><div class="viz"><div class="donut"><svg viewBox="0 0 120 120" width="122" height="122" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="none" stroke="#e6edfc" stroke-width="14"/><circle cx="60" cy="60" r="46" fill="none" stroke="#2563eb" stroke-width="14" stroke-dasharray="66.26 6" stroke-dashoffset="-3" transform="rotate(-90 60 60)"/></svg><div><b>4/4</b><small>gate lolos</small></div></div></div><h3>Manusia Menyetujui</h3><p>Menahan transaksi berisiko dan mengunci audit SHA-256.</p></div>
       </div>
     </section>
 
@@ -1225,18 +1433,25 @@ function home(){
       <div>
         <h2>Siap Menguji Kasus Pembayaran?</h2>
         <p>Uji pipeline 4 agen AI live, graf relasi entitas, upload CSV baru, dan 4 gerbang audit secara langsung.</p>
-        <div class="acts"><button class="btn-start" data-v="dashboard">${authUser?'Buka Dashboard':'Coba Demo Gratis'}<span>↗</span></button>${authUser?'':'<button class="btn-out" data-auth-go="signup">Buat Akun</button>'}</div>
+        <div class="acts"><button class="btn-start" data-v="dashboard">${authUser?'Buka Dashboard':'Masuk ke Workspace'}<span aria-hidden="true">↗</span></button>${authUser?'':'<button class="btn-out" data-auth-go="signup">Buat Akun</button>'}</div>
       </div>
-      <div class="cta-mascot"><img src="./assets/jeli-mascot.png" alt="Maskot Jeli"></div>
+      <div class="cta-mascot"><img src="./assets/jeli-mascot.png" alt="Maskot Jeli" width="256" height="256"></div>
     </section>
 
     <footer class="ft">
-      <div class="ft-brand"><img src="./assets/jeli-mascot.png" alt=""><span><b>Jeli</b> · Investigasi Pra-Pembayaran Multi-Agent AI</span></div>
+      <div class="ft-brand"><img src="./assets/jeli-mascot.png" alt="" width="256" height="256"><span><b>Jeli</b> · Investigasi Pra-Pembayaran Multi-Agent AI</span></div>
       <div class="ft-links"><button data-sec="home">Home</button><button data-sec="cara-kerja">Cara Kerja</button><button data-sec="agen-ai">Agen AI</button><button data-sec="keamanan">Keamanan</button></div>
     </footer>
   </div>`;
   clearInterval(stepTimer);
-  stepTimer=setInterval(()=>{if(!$('#pv')){clearInterval(stepTimer);return}setStep((stepIdx+1)%4)},5000);
+  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduced){
+    stepTimer=setInterval(()=>{
+      if(!$('#pv')){clearInterval(stepTimer);return}
+      if(document.hidden)return;
+      setStep((stepIdx+1)%4);
+    },5000);
+  }
 }
 
 let stepIdx=0,stepTimer;
@@ -1263,7 +1478,7 @@ function pv(i){
 }
 
 /* =========================================================
-   2. AUTH VIEW — Login / Sign In & Sign Up (Supabase Auth)
+   2. AUTH VIEW: Login / Sign In & Sign Up (Supabase Auth)
    ========================================================= */
 function authView(){
   const notices=`${authOk?`<div class="auth-ok">${esc(authOk)}</div>`:''}${authMsg?`<div class="auth-notice">${esc(authMsg)}</div>`:''}${authErr?`<div class="auth-err">${esc(authErr)}</div>`:''}`;
@@ -1287,7 +1502,7 @@ function authView(){
             <label for="fToken">Kode Verifikasi</label>
             <input id="fToken" name="token" class="auth-otp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="12" required>
           </div>
-          <button type="submit" class="p" style="width:100%;padding:11px 16px;margin-top:4px" ${authBusy?'disabled':''}>${authBusy?'Memverifikasi ke Supabase...':'Verifikasi & Masuk Dashboard →'}</button>
+          <button type="submit" class="p" style="width:100%;padding:11px 16px;margin-top:4px" ${authBusy?'disabled':''}>${authBusy?'Memverifikasi ke Supabase...':'Verifikasi & Masuk Dashboard'}</button>
         </form>
         <div class="auth-meta">
           <span>Tidak menerima email?</span>
@@ -1312,7 +1527,7 @@ function authView(){
             <label for="fEmail">Email Perusahaan</label>
             <input id="fEmail" name="email" type="email" value="${esc(pendingEmail)}" placeholder="nama@gmail.com" required>
           </div>
-          <button type="submit" class="p" style="width:100%;padding:11px 16px;margin-top:4px" ${authBusy?'disabled':''}>${authBusy?'Mengirim kode ke Gmail...':'Kirim Kode Reset →'}</button>
+          <button type="submit" class="p" style="width:100%;padding:11px 16px;margin-top:4px" ${authBusy?'disabled':''}>${authBusy?'Mengirim kode ke Gmail...':'Kirim Kode Reset'}</button>
         </form>
         <div class="auth-meta">
           <span>Sudah punya kode reset?</span>
@@ -1349,7 +1564,7 @@ function authView(){
             <label for="fPass2">Konfirmasi Kata Sandi Baru</label>
             <input id="fPass2" name="pass2" type="password" minlength="6" placeholder="Ulangi kata sandi baru" required>
           </div>
-          <button type="submit" class="p" style="width:100%;padding:11px 16px;margin-top:4px" ${authBusy?'disabled':''}>${authBusy?'Memperbarui kata sandi...':'Simpan Kata Sandi Baru →'}</button>
+          <button type="submit" class="p" style="width:100%;padding:11px 16px;margin-top:4px" ${authBusy?'disabled':''}>${authBusy?'Memperbarui kata sandi...':'Simpan Kata Sandi Baru'}</button>
         </form>
         <div class="auth-meta">
           <span>Belum menerima kode?</span>
@@ -1365,7 +1580,7 @@ function authView(){
     <div class="auth-card">
       <div style="text-align:center;margin-bottom:18px">
         <h2 style="font-size:22px;margin-bottom:4px">${isIn?'Masuk ke Dashboard Jeli':'Buat Akun Baru Jeli'}</h2>
-        <p class="m" style="font-size:13px">PT Nusantara Logistik &amp; Distribusi &middot; Workspace Pra-Pembayaran</p>
+        <p class="m" style="font-size:13px">Platform Investigasi Pra-Pembayaran Multi-Agent AI</p>
       </div>
 
       <div class="auth-tabs" role="tablist">
@@ -1373,10 +1588,35 @@ function authView(){
         <button type="button" class="${!isIn?'active':''}" data-auth-tab="signup">Daftar (Sign Up)</button>
       </div>
 
+      ${authUser?`<div class="auth-notice" style="display:flex;flex-direction:column;gap:10px">
+        <span>Anda sudah masuk sebagai <b>${esc(authUser.name)}</b> (${esc(COMPANY.name)}).</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="p btn-brand" data-v="dashboard" style="flex:1;padding:8px 12px;font-size:12.5px">Lanjut ke Dashboard</button>
+          <button type="button" class="btn-soft" data-logout-stay-auth style="flex:1;padding:8px 12px;font-size:12.5px">Keluar &amp; Ganti Akun</button>
+        </div>
+      </div>`:''}
+
       ${notices}
 
       <form id="authForm">
         ${!isIn?`
+          <div class="signup-mode" role="group" aria-label="Pilih cara pendaftaran">
+            <button type="button" class="${signupType==='new_company'?'active':''}" data-signup-type="new_company" aria-pressed="${signupType==='new_company'?'true':'false'}">Buat Perusahaan Baru</button>
+            <button type="button" class="${signupType==='join_company'?'active':''}" data-signup-type="join_company" aria-pressed="${signupType==='join_company'?'true':'false'}">Gabung Perusahaan</button>
+          </div>
+          ${signupType==='new_company'?`
+            <div class="field">
+              <label for="fCompanyName">Nama Perusahaan</label>
+              <input id="fCompanyName" name="company_name" type="text" placeholder="Contoh: PT Maju Logistik Nusantara" required>
+              <span class="field-help">Anda otomatis menjadi Admin Perusahaan dengan kode workspace unik.</span>
+            </div>
+          `:`
+            <div class="field">
+              <label for="fCompanyCode">Kode Perusahaan</label>
+              <input id="fCompanyCode" name="company_id" type="text" placeholder="Contoh: COMP-NLD-01" required>
+              <span class="field-help">Akun baru dimulai sebagai Staf AP dan dapat diubah oleh Admin Perusahaan.</span>
+            </div>
+          `}
           <div class="field">
             <label for="fName">Nama Lengkap</label>
             <input id="fName" name="name" type="text" placeholder="Contoh: Budi Santoso" required>
@@ -1384,14 +1624,8 @@ function authView(){
         `:''}
         <div class="field">
           <label for="fEmail">Email Perusahaan</label>
-          <input id="fEmail" name="email" type="email" value="${esc(pendingEmail)}" placeholder="nama@nusantaralogistik.co.id" required>
+          <input id="fEmail" name="email" type="email" value="${esc(pendingEmail)}" placeholder="${isIn?'nama@perusahaan.co.id':'nama@perusahaan.co.id'}" required>
         </div>
-        ${!isIn?`
-          <div class="field">
-            <label>Peran Awal Organisasi</label>
-            <input type="text" value="Staf AP (AP_STAFF) — dapat diubah oleh Admin Perusahaan" disabled style="opacity:.75;cursor:not-allowed">
-          </div>
-        `:''}
         <div class="field">
           ${isIn?`
             <div class="field-head">
@@ -1401,13 +1635,13 @@ function authView(){
           `:`<label for="fPass">Kata Sandi</label>`}
           <input id="fPass" name="pass" type="password" ${!isIn?'minlength="6"':''} placeholder="Minimal 6 karakter" required>
         </div>
-        <button type="submit" class="p" style="width:100%;padding:11px 16px;margin-top:4px" ${authBusy?'disabled':''}>${authBusy?'Memproses ke Supabase...':(isIn?'Masuk & Buka Dashboard →':'Daftar & Kirim Verifikasi →')}</button>
+        <button type="submit" class="p" style="width:100%;padding:11px 16px;margin-top:4px" ${authBusy?'disabled':''}>${authBusy?'Memproses ke Supabase...':(isIn?'Masuk & Buka Dashboard':(signupType==='new_company'?'Daftarkan Perusahaan & Akun':'Gabung & Kirim Verifikasi'))}</button>
       </form>
 
       ${isIn?`<div class="auth-subnote">Punya kode verifikasi email? <button type="button" class="auth-link" data-auth-mode="verify">Masukkan kode</button></div>`:''}
 
       <div class="demo-quick">
-        <small>Akses cepat akun demo Supabase (1-klik masuk + aktifkan simulasi peran):</small>
+        <small>Akses cepat Workspace Demo PT Nusantara Logistik &amp; Distribusi (1-klik masuk + simulasi peran):</small>
         <div class="demo-grid">
           ${DEFAULT_USERS.map((u,idx)=>`<button type="button" data-quick-login="${idx}" ${authBusy?'disabled':''}><b>${esc(u.role)}</b><br><span class="m" style="font-size:11px">${esc(u.name)}</span></button>`).join('')}
         </div>
@@ -1416,7 +1650,7 @@ function authView(){
   </div>`;
 }
 /* =========================================================
-   3. DASHBOARD — Gotics-Style Solid Blue & White Workspace
+   3. DASHBOARD: Gotics-Style Solid Blue & White Workspace
    ========================================================= */
 let demoSeen=false,demoOpen=false;
 let invFilter='all',invQ='',csvNote='',policyMsg='',roleSel=0;
@@ -1451,25 +1685,57 @@ const hasPerm=k=>{
   return r?!!(r.perms&&r.perms[k]):false;
 };
 
+let demoTriggerEl=null,demoWasOpen=false;
+function closeDemoModal(){
+  demoOpen=false;
+  const m=$('#demoModal');
+  if(m){m.hidden=true;m.innerHTML=''}
+  demoWasOpen=false;
+  if(demoTriggerEl&&typeof demoTriggerEl.focus==='function'){
+    try{demoTriggerEl.focus()}catch(_){}
+    demoTriggerEl=null;
+  }
+}
 function showDemoModal(){
   const m=$('#demoModal');if(!m)return;
   const show=v==='dashboard'&&demoOpen;
-  m.hidden=!show;
-  if(!show)return;
-  m.innerHTML=`<div class="demo-modal" role="dialog" aria-modal="true" aria-label="Demo Investigasi Jeli">
-    <img src="./assets/jeli-mascot.png" alt="Maskot Jeli">
+  if(!show){
+    m.hidden=true;
+    if(demoWasOpen){
+      m.innerHTML='';
+      demoWasOpen=false;
+      if(demoTriggerEl&&typeof demoTriggerEl.focus==='function'){
+        try{demoTriggerEl.focus()}catch(_){}
+        demoTriggerEl=null;
+      }
+    }
+    return;
+  }
+  if(!demoWasOpen){
+    demoTriggerEl=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    demoWasOpen=true;
+  }else if(!m.hidden&&m.querySelector('.demo-modal')){
+    return;
+  }
+  const hasBatch=INV_LIST.length>0;
+  const hasInc=Boolean(curInc());
+  const actions=hasBatch
+    ?`<button type="button" class="p btn-brand" data-demo-skip>Masuk ke Dashboard</button>${hasInc?'<button type="button" class="btn-soft" data-demo-room>Buka Ruang Investigasi</button>':''}`
+    :`<button type="button" class="p btn-brand" data-demo-upload>Upload Batch CSV Pertama</button><button type="button" class="btn-soft" data-demo-skip>Lihat Dashboard</button>`;
+  m.hidden=false;
+  m.innerHTML=`<div class="demo-modal" role="dialog" aria-modal="true" aria-label="Panduan Penggunaan Jeli">
+    <img src="./assets/jeli-mascot.png" alt="Maskot Jeli" width="256" height="256">
     <h2>Selamat Datang di Dashboard Jeli</h2>
-    <p>Pantau jadwal transfer mingguan, unggah batch CSV baru, jalankan 4 Agen AI live (Gemini + Groq), dan cegah transfer mencurigakan sebelum dana dikirim.</p>
+    <p>Pantau jadwal transfer, unggah batch CSV, periksa temuan dengan 4 Agen AI (Gemini + Groq), dan cegah transfer mencurigakan sebelum dana dikirim.</p>
     <div class="demo-steps">
-      <div><b>1. Pantau &amp; Upload</b><span>Lihat ringkasan batch Supabase atau unggah CSV baru dari 0.</span></div>
-      <div><b>2. Cek 4 Agen AI</b><span>Jalankan investigasi dual-model live di Ruang Investigasi.</span></div>
+      <div><b>1. Pantau &amp; Upload</b><span>Lihat ringkasan batch atau unggah file CSV Payment Run baru.</span></div>
+      <div><b>2. Cek 4 Agen AI</b><span>Jalankan investigasi dual-model di Ruang Investigasi saat siap.</span></div>
       <div><b>3. Tahan &amp; Kunci</b><span>Selesaikan 4 langkah wajib lalu kunci segel SHA-256.</span></div>
     </div>
-    <div class="demo-acts">
-      <button type="button" class="p" data-demo-start>▶ Mulai Investigasi AI Live</button>
-      <button type="button" class="btn-soft" data-demo-skip>Lihat Dashboard Utama</button>
-    </div>
+    <div class="demo-acts">${actions}</div>
   </div>`;
+  const firstBtn=m.querySelector('.demo-acts button');
+  if(firstBtn)setTimeout(()=>{if(!m.hidden)firstBtn.focus()},0);
 }
 
 function incidentSwitcherHtml(){
@@ -1482,19 +1748,40 @@ function incidentSwitcherHtml(){
 
 function guideCardHtml(){
   const inc=curInc();
+  if(!inc&&INV_LIST.length===0){
+    const docIcon='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/></svg>';
+    return `<div class="guide-card empty">
+      <div class="guide-left">
+        <span class="guide-step">${docIcon}</span>
+        <div>
+          <span class="guide-kicker">Belum Ada Batch &middot; ${esc(COMPANY.name)}</span>
+          <h3>Belum Ada Tagihan untuk Diinvestigasi</h3>
+          <p>Unggah file CSV Payment Run terlebih dahulu agar mesin aturan memindai klaster risiko dan membuka Ruang Investigasi.</p>
+        </div>
+      </div>
+      <div class="guide-acts">
+        <button class="p btn-brand" data-dtab="upload">+ Upload Batch CSV</button>
+        ${isDemoCompany()
+          ?'<button class="btn-soft" data-reset>↺ Muat Batch Demo</button>'
+          :`<a href="${JELI_API_BASE}/kasus-uji-live.csv" download="kasus-uji-live.csv" class="btn-soft" style="text-decoration:none">↓ Contoh CSV Uji</a>`}
+      </div>
+    </div>`;
+  }
   if(!inc){
     return `<div class="guide-card done-all">
       <div class="guide-left">
         <span class="guide-step">✓</span>
         <div>
-          <span class="guide-kicker">Batch Bersih · 0 Kasus Berisiko</span>
-          <h3>Seluruh ${INV_LIST.length} Tagihan pada ${esc(POLICY.runCode)} Lolos Pemeriksaan Aturan!</h3>
+          <span class="guide-kicker">Batch Bersih &middot; 0 Kasus Berisiko</span>
+          <h3>Seluruh ${INV_LIST.length} Tagihan pada ${esc(POLICY.runCode)} Lolos Pemeriksaan</h3>
           <p>Tidak ditemukan pelanggaran aturan kebijakan perusahaan. Anda dapat mengunduh CSV transfer bersih atau mengunggah batch CSV baru.</p>
         </div>
       </div>
       <div class="guide-acts">
-        <button class="p" data-dtab="upload">+ Upload CSV Baru</button>
-        <button class="btn-soft" data-reset>↺ Muat Batch Demo</button>
+        <button class="p btn-brand" data-dtab="upload">+ Upload CSV Baru</button>
+        ${isDemoCompany()
+          ?'<button class="btn-soft" data-reset>↺ Muat Batch Demo</button>'
+          :'<button class="btn-soft" data-dtab="invoices">Lihat Daftar Tagihan</button>'}
       </div>
     </div>`;
   }
@@ -1504,12 +1791,14 @@ function guideCardHtml(){
       <div class="guide-left">
         <span class="guide-step">✓</span>
         <div>
-          <span class="guide-kicker">Kasus Terkunci · Verifier Backend</span>
-          <h3>Dana ${rp(inc.exposure_total)} Berhasil Diamankan!</h3>
+          <span class="guide-kicker">Kasus Terkunci &middot; Verifier Backend</span>
+          <h3>Dana ${rp(inc.exposure_total)} Berhasil Diamankan</h3>
           <p>Semua 4 langkah pemeriksaan manusia sudah selesai dan kasus ${esc(inc.id)} telah dikunci permanen dengan segel SHA-256 oleh Verification Agent.</p>
         </div>
       </div>
-      <div class="guide-acts"><button class="p" data-reset>↺ Reset Batch Demo</button></div>
+      <div class="guide-acts">${isDemoCompany()
+        ?'<button class="p" data-reset>↺ Reset Batch Demo</button>'
+        :'<button class="p btn-brand" data-dtab="upload">+ Upload Batch Baru</button>'}</div>
     </div>`;
   }
   if(!S.stage&&!S.run){
@@ -1570,7 +1859,7 @@ function guideCardHtml(){
     </div>
     <div class="guide-acts">
       ${!canAct
-        ?(allowSw?`<button class="p" data-switch-role="${nxt[1]}">Ganti ke ${nxt[1]} →</button>`:`<button class="btn-soft" data-act="${nxt[0]}">🔒 Uji Akses (${esc(S.role)})</button>`)
+        ?(allowSw?`<button class="p" data-switch-role="${nxt[1]}">Ganti ke ${nxt[1]}</button>`:`<button class="btn-soft" data-act="${nxt[0]}">🔒 Uji Akses (${esc(S.role)})</button>`)
         :`<button class="p" data-act="${nxt[0]}">✓ ${esc(nxt[2])}</button>`}
     </div>
   </div>`;
@@ -1606,8 +1895,8 @@ function dashboardView(){
   app.innerHTML=`<div class="app-shell">
     <aside class="sb">
       <a href="#" class="sb-brand" data-v="home" title="Kembali ke Beranda">
-        <img src="./assets/jeli-mascot.png" alt="Jeli">
-        <img class="wordmark" src="./assets/jeli-wordmark.png" alt="Jeli">
+        <img src="./assets/jeli-mascot.png" alt="Jeli" width="256" height="256">
+        <img class="wordmark" src="./assets/jeli-wordmark.png" alt="Jeli" width="883" height="427">
       </a>
       <button class="sb-item ${dashTab==='overview'?'active':''}" data-dtab="overview">${ic('M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z')}Dashboard</button>
       <button class="sb-item ${dashTab==='case'?'active':''}" data-dtab="case">${ic('M11 4a7 7 0 100 14 7 7 0 000-14M20 20l-4-4')}Ruang Investigasi<span class="sb-badge">${badgeText}</span></button>
@@ -1622,10 +1911,10 @@ function dashboardView(){
       <div class="sb-foot">
         ${canSwitchRole()?`
         <div class="sb-role">
-          <small>${isBaseAdmin()&&!authUser?.isDemo?'Inspeksi Peran (Mode Admin)':'Simulasi Jabatan Aktif'}</small>
+          <small>Simulasi Jabatan Aktif</small>
           <select id="role" aria-label="Pilih Jabatan">${ROLE_DEFS.map(r=>`<option value="${esc(r.name)}" ${r.name==activeRole?'selected':''}>${esc(r.name)}</option>`).join('')}</select>
         </div>`:''}
-        <button class="btn-soft guide" style="width:100%" data-open-demo>▶ Panduan Demo</button>
+        <button class="btn-soft guide" style="width:100%" data-open-demo>Panduan Penggunaan</button>
       </div>
     </aside>
 
@@ -1633,12 +1922,12 @@ function dashboardView(){
       <header class="app-top">
         <div class="app-top-l">
           <h1>${titles[dashTab]||'Dashboard'}</h1>
-          <small>PT Nusantara Logistik &amp; Distribusi &middot; ${esc(POLICY.runCode)}</small>
+          <small>${esc(COMPANY.name)} &middot; ${esc(COMPANY.id)} &middot; ${esc(POLICY.runCode)}</small>
         </div>
         <div class="app-top-r">
           <span class="conn-pill ${connOk?'':'warn'}" title="${connOk?'FastAPI 4-Agent Backend & Supabase siap digunakan':'Jalankan server FastAPI di port 8000 untuk eksekusi AI live'}"><i></i>${connLabel}</span>
-          <span class="top-search">${ic('M11 4a7 7 0 100 14 7 7 0 000-14M20 20l-4-4')}<input id="topSearch" value="${esc(invQ)}" placeholder="Cari tagihan atau vendor..."></span>
-          <button class="btn-soft" data-reset title="Reset ke batch default">↺ Reset</button>
+          <span class="top-search">${ic('M11 4a7 7 0 100 14 7 7 0 000-14M20 20l-4-4')}<input id="topSearch" aria-label="Cari tagihan atau vendor" value="${esc(invQ)}" placeholder="Cari tagihan atau vendor..."></span>
+          ${isDemoCompany()?'<button class="btn-soft" data-reset title="Reset ke batch default">↺ Reset</button>':''}
           <span class="user-pill"><b>${esc(first)}</b><span class="user-role">${esc(activeRole)}</span></span>
           <button class="logout" data-logout aria-label="Keluar"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>Keluar</button>
         </div>
@@ -1649,16 +1938,14 @@ function dashboardView(){
 
   if(dashTab==='overview'||(dashTab==='case'&&S?.viewMode==='graph'))graph();
   if(dashTab==='case'&&curInc())side();
-  showDemoModal();
 }
 
 function overviewHtml(){
   const inc=curInc();
   const steps=getIncidentSteps(inc);
   const doneN=count();
-  const deg=doneN*90;
-  const donutBg=doneN===0?'#e6edfc':`conic-gradient(#2563eb 0 ${deg}deg,#e6edfc ${deg}deg 360deg)`;
-  const ic=(d)=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const dashLen=((doneN/4)*301.5929).toFixed(2);
+  const ic=(d)=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
   const totalBatchAmt=INV_LIST.reduce((s,r)=>s+(Number(r.amt)||0),0);
   const flagRows=INV_LIST.filter(r=>r.st==='flag');
@@ -1679,13 +1966,32 @@ function overviewHtml(){
     hmCells=INV_LIST.map(r=>{
       if(r.st==='flag'){
         const idx=Math.max(0,INCIDENTS.findIndex(x=>x.id===r.inc));
-        return `<button class="flag" data-open-inc="${idx}" title="${esc(r.id)} (${esc(r.vendor)}): ${rp(r.amt)} — Perlu verifikasi">!</button>`;
+        return `<button class="flag" data-open-inc="${idx}" title="${esc(r.id)} (${esc(r.vendor)}): ${rp(r.amt)} (Perlu verifikasi)">!</button>`;
       }
       if(r.st==='contract'){
         return `<button class="ok" data-dtab="invoices" title="${esc(r.id)} (${esc(r.vendor)}): Kontrak sah">✓</button>`;
       }
-      return `<button class="clean" data-dtab="invoices" title="${esc(r.id)} (${esc(r.vendor)}): ${rp(r.amt)} — Aman">·</button>`;
+      return `<button class="clean" data-dtab="invoices" title="${esc(r.id)} (${esc(r.vendor)}): ${rp(r.amt)} (Aman)">·</button>`;
     }).join('');
+  }
+
+  if(INV_LIST.length===0){
+    return `<div class="empty-ws">
+      <h2>Workspace ${esc(COMPANY.name)} Siap Digunakan</h2>
+      <p>Belum ada batch payment run yang diunggah di perusahaan ini. Unggah file CSV tagihan pertama untuk menjalankan pemindaian aturan deterministik dan investigasi 4 agen AI.</p>
+      <div class="company-code-box">
+        <div>
+          <small class="m" style="display:block;font-size:11.5px;margin-bottom:4px">Kode Workspace (bagikan ke tim untuk bergabung)</small>
+          <code>${esc(COMPANY.id)}</code>
+        </div>
+        <button type="button" class="btn-soft" data-copy-company>${copyCodeFeedback||'Salin Kode'}</button>
+      </div>
+      <div class="empty-ws-acts">
+        <button type="button" class="p btn-brand" data-dtab="upload">+ Upload Batch CSV Pertama</button>
+        <a href="${JELI_API_BASE}/kasus-uji-live.csv" download="kasus-uji-live.csv" class="btn-soft" style="text-decoration:none">↓ Unduh Contoh CSV Uji</a>
+        <button type="button" class="btn-soft" data-dtab="roles">Kelola Peran &amp; Anggota</button>
+      </div>
+    </div>`;
   }
 
   return `
@@ -1703,13 +2009,13 @@ function overviewHtml(){
           <div><h3>Peta ${INV_LIST.length} Tagihan (${esc(POLICY.runCode)})</h3><small>Klik kotak biru tua untuk langsung memeriksa kasus</small></div>
           <div style="display:flex;gap:6px">
             <button class="btn-soft" data-dtab="upload">+ Upload CSV</button>
-            <button class="btn-soft" data-dtab="invoices">Lihat Tabel →</button>
+            <button class="btn-soft" data-dtab="invoices">Lihat Tabel</button>
           </div>
         </div>
         <div class="hm-grid">${hmCells}</div>
         <div class="hm-scale">
           <span><i style="background:#eef4ff"></i>Normal (${normalRows.length})</span>
-          <span><i style="background:#93b4fa"></i>Kontrak Sah (${contractRows.length})</span>
+          <span><i style="background:#dbeafe;border:1px solid #93b4fa"></i>Kontrak Sah (${contractRows.length})</span>
           <span><i style="background:#2563eb"></i>Perlu Verifikasi (${flagRows.length})</span>
         </div>
       </div>
@@ -1728,7 +2034,7 @@ function overviewHtml(){
               <button data-z="1.25" style="border:0;border-left:1px solid #e4ecfc;border-radius:0;padding:5px 10px">−</button>
               <button data-fit style="border:0;border-left:1px solid #e4ecfc;border-radius:0;padding:5px 10px">Paskan</button>
             </span>
-            <button class="p" style="background:#2563eb;border-color:#2563eb;padding:7px 14px;font-size:12.5px" data-start>${S.stage?'Buka Ruang Investigasi →':'Mulai Investigasi AI →'}</button>
+            <button class="p btn-brand" style="padding:7px 14px;font-size:12.5px" data-start>${S.stage?'Buka Ruang Investigasi':'Mulai Investigasi AI'}</button>
           </div>`:''}
         </div>
         ${inc
@@ -1742,12 +2048,12 @@ function overviewHtml(){
           <div><h3>Status 4 Langkah Wajib</h3><small>${!inc?'Tidak ada tindakan tertunda':(S.closed?'Kasus selesai & terkunci':'Tindakan manusia pra-transfer')}</small></div>
         </div>
         <div class="donut-wrap">
-          <div class="g-donut" style="background:${donutBg}"><div><b>${doneN}/4</b><small>Langkah</small></div></div>
+          <div class="g-donut"><svg viewBox="0 0 120 120" width="154" height="154" aria-hidden="true"><circle cx="60" cy="60" r="48" fill="none" stroke="#e6edfc" stroke-width="14"/>${doneN>0?`<circle cx="60" cy="60" r="48" fill="none" stroke="#2563eb" stroke-width="14" stroke-dasharray="${dashLen} 301.59" stroke-linecap="${doneN===4?'butt':'round'}" transform="rotate(-90 60 60)"/>`:''}</svg><div><b>${doneN}/4</b><small>Langkah</small></div></div>
         </div>
         <div class="g-list">
           ${steps.map(a=>`<div><span>${a[5]}. ${esc(a[2].split(' ').slice(0,2).join(' '))}</span><span class="st ${S?.done?.[a[0]]?'':'wait'}">${S?.done?.[a[0]]?'✓ Selesai':'Menunggu'}</span></div>`).join('')}
         </div>
-        <button class="p" style="width:100%;background:#2563eb;border-color:#2563eb;padding:10px" data-dtab="${inc?'case':'upload'}">${!inc?'+ Upload Batch CSV Baru':(S.closed?'Lihat Bukti Audit →':'Lanjutkan Pemeriksaan →')}</button>
+        <button class="p btn-brand" style="width:100%;padding:10px" data-dtab="${inc?'case':'upload'}">${!inc?'+ Upload Batch CSV Baru':(S.closed?'Lihat Bukti Audit':'Lanjutkan Pemeriksaan')}</button>
       </div>
     </div>`;
 }
@@ -1768,7 +2074,7 @@ function invoicesHtml(){
       <div><h3>Antrean ${INV_LIST.length} Tagihan · ${esc(POLICY.runCode)}</h3><small>Ambang persetujuan Rp${(POLICY.limit/1e6).toFixed(0)} juta &middot; ${flagCnt} tagihan berisiko pada ${INCIDENTS.length} klaster</small></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn-soft" data-dtab="upload">+ Upload Batch Baru</button>
-        <button class="p" style="background:#2563eb;border-color:#2563eb;padding:8px 16px;font-size:12.5px" data-export-csv ${canUp?'':'title="Butuh izin Unggah & Ekspor Batch"'}>↓ Unduh CSV Transfer Bersih</button>
+        <button class="p btn-brand" style="padding:8px 16px;font-size:12.5px" data-export-csv ${canUp?'':'title="Butuh izin Unggah & Ekspor Batch"'}>↓ Unduh CSV Transfer Bersih</button>
       </div>
     </div>
     <div class="filter-row">
@@ -1792,8 +2098,8 @@ function invoicesHtml(){
           <td class="n">${esc(r.bank)}</td>
           <td class="m" style="font-size:12px">${esc(r.app)}</td>
           <td class="n"><b>${rp(r.amt)}</b></td>
-          <td>${r.st==='flag'?`<span class="pill-st solid">${held?'Ditahan':'Perlu Cek'}</span>`:r.st==='contract'?'<span class="pill-st">Kontrak Sah</span>':'<span class="pill-st muted">Aman</span>'}</td>
-          <td>${incIdx>=0?`<button class="chip" data-open-inc="${incIdx}">Buka ${esc(r.inc)} →</button>`:r.st==='contract'?'<span class="m" style="font-size:12px">KPR-2026-09</span>':'<span class="m" style="font-size:12px">—</span>'}</td>
+          <td>${r.st==='flag'?`<span class="pill-st ${held?'solid':'red'}">${held?'Ditahan':'Perlu Cek'}</span>`:r.st==='contract'?'<span class="pill-st green">Kontrak Sah</span>':'<span class="pill-st muted">Aman</span>'}</td>
+          <td>${incIdx>=0?`<button class="chip" data-open-inc="${incIdx}">Buka ${esc(r.inc)}</button>`:r.st==='contract'?'<span class="m" style="font-size:12px">KPR-2026-09</span>':'<span class="m" style="font-size:12px">-</span>'}</td>
         </tr>`;
       }).join('')}</tbody>
     </table></div>
@@ -1812,7 +2118,7 @@ function uploadHtml(){
     </div>
     ${!canUp?`<div class="line" style="background:#eef4ff;border-color:#cfe0fc;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
       <span style="font-size:12.5px;color:#1d4ed8">Peran <b>${esc(activeRole)}</b> belum memiliki izin mengunggah batch CSV.</span>
-      ${canSwitchRole()?`<button class="chip" data-switch-role="Staf AP">Beralih ke Staf AP →</button>`:''}
+      ${canSwitchRole()?`<button class="chip" data-switch-role="Staf AP">Beralih ke Staf AP</button>`:''}
     </div>`:''}
     <form id="uploadBatchForm">
       <div class="field"><label for="runCodeIn">Kode Payment Run</label><input id="runCodeIn" name="run_id" value="${esc(isCustomBatch?POLICY.runCode:'PR-2026-W53-CUSTOM')}" ${canUp?'':'disabled'}></div>
@@ -1823,14 +2129,14 @@ function uploadHtml(){
       </label>
       <div class="field">
         <div class="field-head">
-          <label for="mailBodyIn">Bukti Email Eksternal (Opsional — Uji Isolasi Prompt Injection)</label>
+          <label for="mailBodyIn">Bukti Email Eksternal (Opsional, Uji Isolasi Prompt Injection)</label>
           <button type="button" class="auth-link" data-fill-sample-mail ${canUp?'':'disabled'}>+ Isi contoh email injeksi</button>
         </div>
         <textarea id="mailBodyIn" name="mail_body" rows="3" placeholder="Tempel teks email permintaan ubah rekening dari vendor luar jika ada..." ${canUp?'':'disabled'}>${esc(customMailDraft)}</textarea>
       </div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <button type="submit" class="p" style="background:#2563eb;border-color:#2563eb" ${!canUp||uploadBusy?'disabled':''}>${uploadBusy?'Memindai CSV di Backend FastAPI...':'Pindai & Analisis Batch CSV di Backend →'}</button>
-        ${isCustomBatch?'<button type="button" class="btn-soft" data-reset>↺ Kembali ke Batch Default PR-2026-W52</button>':''}
+        <button type="submit" class="p btn-brand" ${!canUp||uploadBusy?'disabled':''}>${uploadBusy?'Memindai CSV di Backend FastAPI...':'Pindai & Analisis Batch CSV di Backend'}</button>
+        ${isCustomBatch&&isDemoCompany()?'<button type="button" class="btn-soft" data-reset>↺ Kembali ke Batch Default PR-2026-W52</button>':''}
       </div>
     </form>
     ${csvNote?`<div class="line" style="background:#eef4ff;border-color:#93b4fa;color:#1d4ed8;font-size:13px;margin-top:14px;display:block">${csvNote}</div>`:''}
@@ -1844,31 +2150,45 @@ function policyHtml(){
       <div class="g-card-h"><div><h3>Pengaturan Kebijakan Perusahaan</h3><small>Tersinkronisasi dengan tabel <code>company_policies</code> Supabase &amp; mesin aturan backend FastAPI.</small></div></div>
       ${policyMsg?`<div class="line" style="background:#eef4ff;border-color:#93b4fa;color:#1d4ed8;font-size:12.5px;margin-bottom:12px">${policyMsg}</div>`:''}
       <div class="form-grid">
-        <div class="field"><label>Batas Persetujuan Manajer (Rp)</label><input id="pLimit" type="number" value="${POLICY.limit}"></div>
-        <div class="field"><label>Batas Bawah Pecah Tagihan (%)</label><input id="pSplit" type="number" value="${POLICY.splitPct}"></div>
-        <div class="field"><label>Masa Tenang Ubah Rekening (Hari)</label><input id="pCool" type="number" value="${POLICY.coolDays}"></div>
-        <div class="field"><label>Jeda Minimal Persetujuan (Menit)</label><input id="pVel" type="number" value="${POLICY.velMin}"></div>
-        <div class="field"><label>Usia Minimal Vendor Baru (Hari)</label><input id="pNew" type="number" value="${POLICY.newDays}"></div>
-        <div class="field"><label>Toleransi Selisih Barang (Rp)</label><input id="pTol" type="number" value="${POLICY.tol}"></div>
+        <div class="field"><label for="pLimit">Batas Persetujuan Manajer (Rp)</label><input id="pLimit" type="number" value="${POLICY.limit}"></div>
+        <div class="field"><label for="pSplit">Batas Bawah Pecah Tagihan (%)</label><input id="pSplit" type="number" value="${POLICY.splitPct}"></div>
+        <div class="field"><label for="pCool">Masa Tenang Ubah Rekening (Hari)</label><input id="pCool" type="number" value="${POLICY.coolDays}"></div>
+        <div class="field"><label for="pVel">Jeda Minimal Persetujuan (Menit)</label><input id="pVel" type="number" value="${POLICY.velMin}"></div>
+        <div class="field"><label for="pNew">Usia Minimal Vendor Baru (Hari)</label><input id="pNew" type="number" value="${POLICY.newDays}"></div>
+        <div class="field"><label for="pTol">Toleransi Selisih Barang (Rp)</label><input id="pTol" type="number" value="${POLICY.tol}"></div>
       </div>
       <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
-        <button class="p" style="background:#2563eb;border-color:#2563eb" data-save-policy ${canAdm?'':'disabled'}>Simpan &amp; Evaluasi Ulang Batch</button>
+        <button class="p btn-brand" data-save-policy ${canAdm?'':'disabled'}>Simpan &amp; Evaluasi Ulang Batch</button>
         <button class="btn-soft" data-reset-policy ${canAdm?'':'disabled'}>Reset Default</button>
-        ${!canAdm&&canSwitchRole()?`<button class="chip" data-switch-role="Admin Perusahaan">Ganti ke Admin Perusahaan →</button>`:''}
+        ${!canAdm&&canSwitchRole()?`<button class="chip" data-switch-role="Admin Perusahaan">Ganti ke Admin Perusahaan</button>`:''}
       </div>
     </div>
 
     <div class="g-card">
       <div class="g-card-h"><div><h3>Daftar Kontrak Payung</h3><small>Mencegah salah blokir pada pengiriman rutin resmi (Supabase + Challenger Tool).</small></div></div>
-      <div class="line" style="display:block;background:#f7faff;border-color:#dce6fd">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <b class="n">KPR-2026-09</b>
-          <span class="pill-st ${POLICY.contractActive?'solid':'muted'}">${POLICY.contractActive?'Aktif':'Nonaktif'}</span>
+      ${isDemoCompany()?`
+        <div class="line" style="display:block;background:#f7faff;border-color:#dce6fd">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b class="n">KPR-2026-09</b>
+            <span class="pill-st ${POLICY.contractActive?'green':'muted'}">${POLICY.contractActive?'Aktif':'Nonaktif'}</span>
+          </div>
+          <b style="font-size:13.5px;display:block;margin-bottom:3px">PT Mitra Kemasan Sejahtera</b>
+          <p class="m" style="font-size:12px;margin:0 0 12px">Kontrak Payung Pengiriman Kemasan Karton Mingguan · Berlaku s.d. 2026-12-31</p>
+          <button class="btn-soft" data-toggle-contract ${canAdm?'':'disabled'}>${POLICY.contractActive?'Nonaktifkan Kontrak':'Aktifkan Kontrak'}</button>
         </div>
-        <b style="font-size:13.5px;display:block;margin-bottom:3px">PT Mitra Kemasan Sejahtera</b>
-        <p class="m" style="font-size:12px;margin:0 0 12px">Kontrak Payung Pengiriman Kemasan Karton Mingguan · Berlaku s.d. 2026-12-31</p>
-        <button class="btn-soft" data-toggle-contract ${canAdm?'':'disabled'}>${POLICY.contractActive?'Nonaktifkan Kontrak':'Aktifkan Kontrak'}</button>
-      </div>
+      `:(COMPANY_CONTRACTS.length?COMPANY_CONTRACTS.map(c=>`
+        <div class="line" style="display:block;background:#f7faff;border-color:#dce6fd">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b class="n">${esc(c.contract_id)}</b>
+            <span class="pill-st ${c.status==='ACTIVE'?'green':'muted'}">${c.status==='ACTIVE'?'Aktif':'Nonaktif'}</span>
+          </div>
+          <b style="font-size:13.5px;display:block;margin-bottom:3px">${esc(c.vendor_name)}</b>
+          <p class="m" style="font-size:12px;margin:0">${esc(c.description||'Kontrak payung aktif')} · Berlaku s.d. ${esc(c.valid_until||'-')}</p>
+        </div>
+      `).join(''):`<div class="line" style="display:block;background:#f8fafc;border-color:#d8e1f0">
+        <b style="font-size:13px;display:block;margin-bottom:3px">Belum ada kontrak payung terdaftar</b>
+        <p class="m" style="font-size:12px;margin:0">Tambahkan kontrak di tabel <code>contracts</code> Supabase dengan <code>company_id = ${esc(COMPANY.id)}</code> atau unggah CSV dengan kolom <code>contract_id</code>.</p>
+      </div>`)}
     </div>
   </div>`;
 }
@@ -1891,15 +2211,15 @@ function rolesHtml(){
         </div>
         <div>
           <div class="form-grid">
-            <div class="field"><label>Nama Peran</label><input id="rName" value="${esc(cur.name)}" ${!canAdm||cur.isSystem?'disabled':''}></div>
-            <div class="field"><label>Batas Persetujuan (Rp)</label><input id="rLimit" type="number" value="${cur.limit}" ${!canAdm?'disabled':''}></div>
+            <div class="field"><label for="rName">Nama Peran</label><input id="rName" value="${esc(cur.name)}" ${!canAdm||cur.isSystem?'disabled':''}></div>
+            <div class="field"><label for="rLimit">Batas Persetujuan (Rp)</label><input id="rLimit" type="number" value="${cur.limit}" ${!canAdm?'disabled':''}></div>
           </div>
           <b style="display:block;font-size:12.5px;margin:6px 0 8px">Daftar Izin (${cnt(cur)}/6)</b>
           <div style="display:grid;gap:8px;margin-bottom:14px">
             ${PERMS.map(([k,t,d])=>`<label class="perm-row"><input type="checkbox" data-perm="${k}" ${cur.perms[k]?'checked':''} ${!canAdm?'disabled':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}
           </div>
           <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap">
-            <button class="p" style="background:#2563eb;border-color:#2563eb" data-save-role ${!canAdm?'disabled':''}>Simpan Perubahan ke Supabase</button>
+            <button class="p btn-brand" data-save-role ${!canAdm?'disabled':''}>Simpan Perubahan ke Supabase</button>
             ${canAdm&&!cur.isSystem&&ROLE_DEFS.length>2?'<button class="btn-soft" data-del-role>Hapus Peran</button>':''}
           </div>
         </div>
@@ -1907,20 +2227,27 @@ function rolesHtml(){
     </div>
 
     <div class="g-card">
-      <div class="g-card-h"><div><h3>Anggota Perusahaan (Supabase Auth &amp; Profiles)</h3><small>Akun terdaftar di PT Nusantara Logistik &amp; Distribusi (COMP-NLD-01).</small></div></div>
+      <div class="g-card-h"><div><h3>Anggota Perusahaan (Supabase Auth &amp; Profiles)</h3><small>Akun terdaftar di ${esc(COMPANY.name)} (${esc(COMPANY.id)}).</small></div></div>
+      <div class="company-code-box">
+        <div>
+          <small class="m" style="display:block;font-size:11.5px;margin-bottom:4px">Kode Workspace Perusahaan (untuk anggota baru bergabung via Sign Up)</small>
+          <code>${esc(COMPANY.id)}</code>
+        </div>
+        <button type="button" class="btn-soft" data-copy-company>${copyCodeFeedback||'Salin Kode'}</button>
+      </div>
       <div style="display:grid;gap:8px;margin-bottom:18px">
         ${users.map(u=>`<div class="line" style="margin:0;box-shadow:none;border:1px solid #edf2fd">
           <span><b>${esc(u.name)}</b> <span class="m" style="font-size:12px">${esc(u.email)}</span></span>
           ${canAdm&&u.id
-            ?`<select data-member-role="${esc(u.id)}" aria-label="Ubah peran ${esc(u.name)}" style="padding:5px 12px;font-size:12px;border-radius:99px">${ROLE_DEFS.map(r=>`<option value="${esc(r.code||ROLE_CODES[r.name]||r.name)}" ${r.name===u.role?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`
+            ?`<select data-member-role="${esc(u.id)}" aria-label="Ubah peran ${esc(u.name)}" style="padding:5px 12px;font-size:12px;border-radius:8px">${ROLE_DEFS.map(r=>`<option value="${esc(r.code||ROLE_CODES[r.name]||r.name)}" ${r.name===u.role?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`
             :`<span class="pill-st">${esc(u.role)}</span>`}
         </div>`).join('')}
       </div>
       ${canAdm?`<form id="addMemForm" class="form-grid" style="align-items:end">
-        <div class="field" style="margin:0"><label>Email Anggota Baru</label><input name="email" type="email" placeholder="staf@nusantaralogistik.co.id" required></div>
-        <div class="field" style="margin:0"><label>Kata Sandi</label><input name="pass" type="password" placeholder="Minimal 6 karakter" required></div>
-        <div class="field" style="margin:0"><label>Peran</label><select name="role">${ROLE_DEFS.map(r=>`<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('')}</select></div>
-        <div><button type="submit" class="p" style="background:#2563eb;border-color:#2563eb">+ Daftarkan Anggota</button></div>
+        <div class="field" style="margin:0"><label for="mEmail">Email Anggota Baru</label><input id="mEmail" name="email" type="email" placeholder="staf@perusahaan.co.id" required></div>
+        <div class="field" style="margin:0"><label for="mPass">Kata Sandi</label><input id="mPass" name="pass" type="password" placeholder="Minimal 6 karakter" required></div>
+        <div class="field" style="margin:0"><label for="mRole">Peran</label><select id="mRole" name="role">${ROLE_DEFS.map(r=>`<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('')}</select></div>
+        <div><button type="submit" class="p btn-brand">+ Daftarkan Anggota</button></div>
       </form>`:''}
     </div>`;
 }
@@ -1979,7 +2306,7 @@ function roomHtml(){
     <div id="head">
       <div class="head-left">
         <span class="case-id">Kasus #${activeIncIdx+1} · ${esc(inc.id)}</span>
-        <span class="st-badge" style="color:${stCol}">${esc(stLabel)}</span>
+        <span class="st-badge"><i class="st-dot" style="background:${stCol}" aria-hidden="true"></i>${esc(stLabel)}</span>
         <span class="exp-badge ${S.done.hold?'ok':'warn'}">${S.done.hold?`✓ ${fmtShortRp(inc.exposure_total)} Aman Ditahan`:`Risiko ${rp(inc.exposure_total)}`}</span>
         <span class="timer-badge n">⏱ <span data-cd></span></span>
       </div>
@@ -2003,7 +2330,7 @@ function roomHtml(){
           </span>
           <input id="q" placeholder="Cari nama..." aria-label="Cari entitas">
           <select id="f" aria-label="Filter"><option value="">Semua</option>${Object.entries({bank:'Rekening Bank',doc:'Tagihan',po:'PO',box:'Gudang',shop:'Pemasok',user:'Penyetuju',phone:'Telepon',web:'Domain',mail:'Email'}).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select>
-          <button class="btn-trace" data-trace>✦ Sorot Alur Risiko</button>
+          <button class="btn-trace" data-trace><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.2 16.6L16.8 7.4"/></svg> Sorot Alur Risiko</button>
         </div>
         <div id="cv-stage"><svg id="g"></svg></div>
         <div id="legend"><span>□ tagihan &amp; dokumen</span><span>○ pemasok &amp; kontak</span><span style="color:#2563eb">━ jalur mencurigakan</span></div>
@@ -2012,9 +2339,9 @@ function roomHtml(){
     <aside id="side"></aside>
     <div id="dock">${PLAIN_AG.map((a,i)=>{
       const d=i<3?S.stage>i:!!S.closed,w=S.agent==i;
-      const bg=w?'#eef4ff':d?'#2563eb':'#f3f6fe',col=w?'#1d4ed8':d?'#fff':'var(--m)';
+      const bg=w?'#fff':d?'#1d4ed8':'#f8fafc',col=w?'#1d4ed8':d?'#fff':'#475569',bdr=w?'1px solid #bfd4fc':d?'1px solid #1d4ed8':'1px solid #d8e1f0';
       return`<button data-ag="${i}" class="${w?'running':d?'done':''}">
-        <div class="dk-top"><span class="dk-name">${i+1}. ${a[0]}</span><span class="dk-st" style="background:${bg};color:${col}">${w?'◔ Bekerja':d?'✓ Selesai':'○ Menunggu'}</span></div>
+        <div class="dk-top"><span class="dk-name">${i+1}. ${a[0]}</span><span class="dk-st" style="background:${bg};color:${col};border:${bdr}">${w?'◔ Bekerja':d?'✓ Selesai':'○ Menunggu'}</span></div>
         <span class="dk-mod">${esc(A[i][1])}</span>
         <span class="dk-res">${esc(d?dockSummaries[i]:'Klik untuk melihat tugas & tools agen ini')}</span>
       </button>`;
@@ -2043,16 +2370,16 @@ function graph(){
 
 const src={
   inv:[
-    'Bukti Invoice — Klaster Aktif',
+    'Bukti Invoice: Klaster Aktif',
     ()=>{
       const inc=curInc();
       if(!inc)return 'Tidak ada data invoice.';
       const held=Boolean(S?.done?.hold||S?.closed);
-      return inc.invoices.map(a=>`<span class="n">${esc(a.invoice_id)}</span> — ${esc(a.vendor_name)}: <mark>${rp(a.amount)}</mark> (PO: ${rp(a.po_amount)} · status: <b>${held?'HELD':'PENDING'}</b>)`).join('<br>')+'<br><small class="m">Guardrail: Angka diverifikasi deterministik oleh backend rules.py.</small>';
+      return inc.invoices.map(a=>`<span class="n">${esc(a.invoice_id)}</span> (${esc(a.vendor_name)}): <mark>${rp(a.amount)}</mark> (PO: ${rp(a.po_amount)} · status: <b>${held?'HELD':'PENDING'}</b>)`).join('<br>')+'<br><small class="m">Guardrail: Angka diverifikasi deterministik oleh backend rules.py.</small>';
     }
   ],
   gr:[
-    'Goods Receipt Gudang — 3-Way Match',
+    'Goods Receipt Gudang: 3-Way Match',
     ()=>{
       const inc=curInc();
       if(!inc)return 'Tidak ada data GR.';
@@ -2060,7 +2387,7 @@ const src={
     }
   ],
   mail:[
-    'Email Eksternal — Isolasi Prompt Injection',
+    'Email Eksternal: Isolasi Prompt Injection',
     ()=>{
       const inc=curInc();
       const em=inc?.email_evidence;
@@ -2078,19 +2405,19 @@ const src={
     }
   ],
   log:[
-    'Log Kecepatan Persetujuan — APPROVAL_VELOCITY',
+    'Log Kecepatan Persetujuan: APPROVAL_VELOCITY',
     ()=>{
       const inc=curInc();
       if(!inc)return '-';
       if(inc.velocity){
         const ev=(inc.velocity.events||[]).map(e=>`${esc(e.id)} (${esc(e.time)})`).join(', ');
-        return `<span class="n">${esc(inc.velocity.approver)}</span> menyetujui <mark>${ev}</mark> — rentang hanya <b>${inc.velocity.span} menit</b> (&lt; batas ${POLICY.velMin} menit).`;
+        return `<span class="n">${esc(inc.velocity.approver)}</span> menyetujui <mark>${ev}</mark>, rentang hanya <b>${inc.velocity.span} menit</b> (&lt; batas ${POLICY.velMin} menit).`;
       }
       return inc.invoices.map(a=>`<span class="n">${esc(a.invoice_id)}</span>: disetujui oleh <b>${esc(a.approver_id||'-')}</b> pukul ${esc(a.approved_time||'-')}`).join('<br>');
     }
   ],
   master:[
-    'Master Pemasok — Log Rekening & Cek Kontrak',
+    'Master Pemasok: Log Rekening & Cek Kontrak',
     ()=>{
       const inc=curInc();
       if(!inc)return '-';
@@ -2100,7 +2427,7 @@ const src={
     }
   ]
 };
-const chip=k=>`<button class="chip" data-src="${k}">${src[k][0].split(' —')[0]}</button>`;
+const chip=k=>`<button class="chip" data-src="${k}">${src[k][0].split(':')[0]}</button>`;
 
 const RULE_TITLES={
   SPLIT_PURCHASING:'Pemecahan Tagihan (Split Purchasing)',
@@ -2157,7 +2484,7 @@ function side(){
         <div class="act-btns">
           ${wait?`<span class="m" style="font-size:11.5px">Selesaikan Langkah 1 terlebih dahulu</span>`
             :!canAct?(allowSw
-              ?`<button class="switch" data-switch-role="${a[1]}">Ganti ke ${a[1]} →</button><button data-act="${a[0]}" title="Uji keamanan: lihat penolakan jika jabatan tidak sesuai">🔒 Coba Klik</button>`
+              ?`<button class="switch" data-switch-role="${a[1]}">Ganti ke ${a[1]}</button><button data-act="${a[0]}" title="Uji keamanan: lihat penolakan jika jabatan tidak sesuai">🔒 Coba Klik</button>`
               :`<button data-act="${a[0]}" title="Jabatan Anda (${esc(S.role)}) tidak berwenang">🔒 Wewenang ${a[1]}</button>`)
             :`<button class="p" data-act="${a[0]}">✓ Jalankan Langkah ${a[5]}</button>`}
         </div>
@@ -2236,6 +2563,17 @@ function side(){
 /* =========================================================
    FASTAPI AI BACKEND & SUPABASE LIVE CONNECTOR
    ========================================================= */
+function syncConnPill(){
+  const pill=document.querySelector('.conn-pill');
+  if(!pill)return;
+  const connOk=backendHealth.ok;
+  const connLabel=connOk
+    ?(sbReady?'AI + Supabase Aktif':'Backend AI Aktif')
+    :(sbReady?'Supabase Aktif · Backend Offline':'Mengecek Koneksi...');
+  pill.classList.toggle('warn',!connOk);
+  pill.innerHTML=`<i></i>${connLabel}`;
+  pill.title=connOk?'FastAPI 4-Agent Backend & Supabase siap digunakan':'Jalankan server FastAPI di port 8000 untuk eksekusi AI live';
+}
 async function probeBackendHealth(){
   try{
     const resp=await fetch(`${JELI_API_BASE}/api/health`);
@@ -2246,11 +2584,11 @@ async function probeBackendHealth(){
     if(data.challenger_model)A[1][1]=`Critic · ${data.challenger_model} (Beda Model)`;
     if(data.resolver_model)A[2][1]=`Worker · ${data.resolver_model}`;
     if(data.verifier_model)A[3][1]=`Worker · ${data.verifier_model}`;
-    if(v==='dashboard')draw();
+    syncConnPill();
     return true;
   }catch(_){
     backendHealth={ok:false,checked:true,supabase_configured:false};
-    if(v==='dashboard')draw();
+    syncConnPill();
     return false;
   }
 }
@@ -2265,7 +2603,7 @@ async function buildApiHeaders(isJson=true){
 
 function buildPolicyApiPayload(){
   return {
-    company_id:'COMP-NLD-01',
+    company_id:COMPANY.id||'COMP-NLD-01',
     approval_limit:Math.round(Number(POLICY.limit)||50000000),
     near_threshold_pct:Number(POLICY.splitPct)||85,
     bank_cooling_off_days:Math.round(Number(POLICY.coolDays)??14),
@@ -2276,14 +2614,24 @@ function buildPolicyApiPayload(){
 }
 
 function buildContractsApiPayload(){
-  return [{
-    contract_id:'KPR-2026-09',
-    company_id:'COMP-NLD-01',
-    vendor_name:'PT Mitra Kemasan Sejahtera',
-    status:POLICY.contractActive?'ACTIVE':'INACTIVE',
-    valid_until:'2026-12-31',
-    description:'Kontrak Payung Pengiriman Kemasan Karton Mingguan'
-  }];
+  if(isDemoCompany()){
+    return [{
+      contract_id:'KPR-2026-09',
+      company_id:COMPANY.id||'COMP-NLD-01',
+      vendor_name:'PT Mitra Kemasan Sejahtera',
+      status:POLICY.contractActive?'ACTIVE':'INACTIVE',
+      valid_until:'2026-12-31',
+      description:'Kontrak Payung Pengiriman Kemasan Karton Mingguan'
+    }];
+  }
+  return COMPANY_CONTRACTS.map(c=>({
+    contract_id:c.contract_id,
+    company_id:COMPANY.id,
+    vendor_name:c.vendor_name,
+    status:c.status==='ACTIVE'?'ACTIVE':'INACTIVE',
+    valid_until:c.valid_until||'2026-12-31',
+    description:c.description||'Kontrak payung perusahaan'
+  }));
 }
 
 function normalizeBackendInvoice(raw){
@@ -2474,6 +2822,8 @@ function mapAuthError(err){
   if(/auth session missing/i.test(msg))return 'Sesi pemulihan sudah kedaluwarsa. Silakan minta kode reset baru.';
   if(/user already registered|already been registered/i.test(msg))return 'Email ini sudah terdaftar di Supabase. Silakan pindah ke tab Masuk (Sign In).';
   if(/password should be at least/i.test(msg))return 'Kata sandi minimal 6 karakter.';
+  if(/kode perusahaan/i.test(msg))return msg;
+  if(/nama perusahaan wajib diisi/i.test(msg))return 'Nama perusahaan wajib diisi untuk membuat workspace baru.';
   return msg;
 }
 
@@ -2524,7 +2874,7 @@ async function persistAuditToSupabase(actionCode,actionLabel,status,notes,incId=
 }
 
 async function resetSupabaseDemo(){
-  if(!sb||!sbReady)return;
+  if(!sb||!sbReady||!isDemoCompany())return;
   try{
     await Promise.all([
       sb.from('incidents').update({
@@ -2543,18 +2893,34 @@ async function resetSupabaseDemo(){
 async function syncWorkspaceFromSupabase(sbUser,isDemo){
   if(!sb||!sbUser)return false;
   try{
-    const [rolesRes,profsRes,polRes,ctrRes,runRes,invRes,incRes,logRes]=await Promise.all([
-      sb.from('company_roles').select('*').order('created_at',{ascending:true}),
-      sb.from('profiles').select('id,full_name,email,company_id,role_code').order('created_at',{ascending:true}),
-      sb.from('company_policies').select('*').eq('company_id','COMP-NLD-01').maybeSingle(),
-      sb.from('contracts').select('*').eq('contract_code','KPR-2026-09').maybeSingle(),
-      sb.from('payment_runs').select('*').eq('id','PR-2026-W52').maybeSingle(),
-      sb.from('invoices').select('id,invoice_number,amount,bank_account_target,status,ui_category,approved_by,approved_at,incident_id,suppliers(name)').eq('payment_run_id','PR-2026-W52').order('id',{ascending:true}),
-      sb.from('incidents').select('*').eq('id','INC-2026-01').maybeSingle(),
-      sb.from('actions_audit_log').select('*').eq('incident_id','INC-2026-01').order('created_at',{ascending:false}).limit(40)
-    ]);
+    const myProfRes=await sb.from('profiles').select('id,full_name,email,company_id,role_code').eq('id',sbUser.id).maybeSingle();
+    const myProf=myProfRes.data||null;
+    const myCompanyId=myProf?.company_id||'COMP-NLD-01';
+    const isDemoTenant=myCompanyId==='COMP-NLD-01';
 
-    if(rolesRes.data&&rolesRes.data.length){
+    const baseQueries=[
+      sb.from('company_roles').select('*').eq('company_id',myCompanyId).order('created_at',{ascending:true}),
+      sb.from('profiles').select('id,full_name,email,company_id,role_code').eq('company_id',myCompanyId).order('created_at',{ascending:true}),
+      sb.from('company_policies').select('*').eq('company_id',myCompanyId).maybeSingle(),
+      sb.from('contracts').select('*').eq('company_id',myCompanyId)
+    ];
+    if(isDemoTenant){
+      baseQueries.push(
+        sb.from('payment_runs').select('*').eq('id','PR-2026-W52').maybeSingle(),
+        sb.from('invoices').select('id,invoice_number,amount,bank_account_target,status,ui_category,approved_by,approved_at,incident_id,suppliers(name)').eq('payment_run_id','PR-2026-W52').order('id',{ascending:true}),
+        sb.from('incidents').select('*').eq('id','INC-2026-01').maybeSingle(),
+        sb.from('actions_audit_log').select('*').eq('incident_id','INC-2026-01').order('created_at',{ascending:false}).limit(40)
+      );
+    }
+
+    const [rolesRes,profsRes,polRes,ctrRes,runRes,invRes,incRes,logRes]=await Promise.all(baseQueries);
+
+    COMPANY={
+      id:myCompanyId,
+      name:polRes?.data?.company_name||(isDemoTenant?'PT Nusantara Logistik & Distribusi':myCompanyId)
+    };
+
+    if(rolesRes?.data&&rolesRes.data.length){
       ROLE_DEFS.length=0;
       ROLES.length=0;
       rolesRes.data.forEach(r=>{
@@ -2571,7 +2937,7 @@ async function syncWorkspaceFromSupabase(sbUser,isDemo){
       });
     }
 
-    if(profsRes.data&&profsRes.data.length){
+    if(profsRes?.data&&profsRes.data.length){
       COMPANY_MEMBERS=profsRes.data.map(p=>({
         id:p.id,
         name:p.full_name,
@@ -2579,9 +2945,16 @@ async function syncWorkspaceFromSupabase(sbUser,isDemo){
         roleCode:p.role_code,
         role:CODE_TO_ROLE[p.role_code]||p.role_code
       }));
+    }else if(myProf){
+      COMPANY_MEMBERS=[{
+        id:myProf.id,
+        name:myProf.full_name,
+        email:myProf.email,
+        roleCode:myProf.role_code,
+        role:CODE_TO_ROLE[myProf.role_code]||myProf.role_code
+      }];
     }
 
-    const myProf=(profsRes.data||[]).find(p=>p.id===sbUser.id);
     const baseRoleCode=myProf?.role_code||'AP_STAFF';
     const baseRoleName=CODE_TO_ROLE[baseRoleCode]||'Staf AP';
     const fullName=myProf?.full_name||sbUser.user_metadata?.full_name||sbUser.email.split('@')[0];
@@ -2590,6 +2963,8 @@ async function syncWorkspaceFromSupabase(sbUser,isDemo){
       id:sbUser.id,
       name:fullName,
       email:sbUser.email,
+      companyId:myCompanyId,
+      companyName:COMPANY.name,
       role:baseRoleName,
       baseRole:baseRoleName,
       baseRoleCode:baseRoleCode,
@@ -2598,7 +2973,7 @@ async function syncWorkspaceFromSupabase(sbUser,isDemo){
     activeRole=baseRoleName;
     if(S)S.role=baseRoleName;
 
-    if(polRes.data){
+    if(polRes?.data){
       POLICY.limit=Number(polRes.data.approval_limit)||50000000;
       POLICY.splitPct=Number(polRes.data.split_pct)||85;
       POLICY.coolDays=Number(polRes.data.cool_days)||14;
@@ -2606,69 +2981,96 @@ async function syncWorkspaceFromSupabase(sbUser,isDemo){
       POLICY.newDays=Number(polRes.data.new_supplier_days)||30;
       POLICY.tol=Number(polRes.data.shortfall_tolerance)||0;
     }
-    if(ctrRes.data){
-      POLICY.contractActive=ctrRes.data.status==='ACTIVE';
-    }
-    if(!isCustomBatch){
-      if(runRes.data){
-        POLICY.runCode=runRes.data.id||'PR-2026-W52';
-      }
-      if(invRes.data&&invRes.data.length){
-        const rawMap=new Map(RAW_INVOICES.map(x=>[x.invoice_id,x]));
-        INV_LIST=invRes.data.map(r=>{
-          const id=r.invoice_number||r.id;
-          const hhmm=r.approved_at?new Date(r.approved_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'10:15';
-          const vendorName=r.suppliers?.name||'Pemasok';
-          const amt=Number(r.amount)||0;
-          if(rawMap.has(id)){
-            const target=rawMap.get(id);
-            target.vendor_name=vendorName;
-            target.amount=amt;
-            target.bank_account=r.bank_account_target||target.bank_account;
-          }
-          return {
-            id,
-            vendor:vendorName,
-            bank:r.bank_account_target,
-            app:`${r.approved_by} · ${hhmm}`,
-            amt,
-            st:r.ui_category||'ok',
-            inc:r.incident_id||''
-          };
-        });
-      }
 
-      const defInc=INCIDENTS[0];
-      if(defInc&&incRes.data){
-        const inc=incRes.data;
-        const g=inc.gates_json||{};
-        defInc.done={};
-        if(g.hold)defInc.done.hold=1;
-        if(g.call)defInc.done.call=1;
-        if(g.gr)defInc.done.gr=1;
-        if(g.terima)defInc.done.terima=1;
-        defInc.closed=inc.closure_hash_sha256||'';
-        defInc.cost=Number(inc.token_cost_idr)||0;
-        if(inc.status==='PENDING_APPROVAL'||inc.status==='REMEDIATION'||inc.status==='CLOSED'){
-          defInc.stage=3;defInc.run=0;defInc.agent=-1;
-        }else{
-          defInc.stage=0;defInc.run=0;defInc.agent=-1;
+    COMPANY_CONTRACTS=[];
+    if(ctrRes&&!ctrRes.error&&Array.isArray(ctrRes.data)){
+      COMPANY_CONTRACTS=ctrRes.data.map(row=>({
+        contract_id:row.contract_code||row.contract_id||'KPR',
+        vendor_name:row.vendor_name||row.supplier_name||'Pemasok',
+        status:String(row.status||'ACTIVE').toUpperCase()==='ACTIVE'?'ACTIVE':'INACTIVE',
+        valid_until:row.valid_until||'2026-12-31',
+        description:row.description||''
+      }));
+      if(isDemoTenant){
+        const kpr=ctrRes.data.find(r=>r.contract_code==='KPR-2026-09');
+        if(kpr)POLICY.contractActive=kpr.status==='ACTIVE';
+      }
+    }else if(isDemoTenant){
+      // Fallback bila migrasi kolom company_id pada contracts belum dijalankan
+      const legCtr=await sb.from('contracts').select('*').eq('contract_code','KPR-2026-09').maybeSingle();
+      if(legCtr.data)POLICY.contractActive=legCtr.data.status==='ACTIVE';
+    }
+
+    if(isDemoTenant){
+      if(!isCustomBatch){
+        if(runRes?.data){
+          POLICY.runCode=runRes.data.id||'PR-2026-W52';
         }
+        if(invRes?.data&&invRes.data.length){
+          const rawMap=new Map(RAW_INVOICES.map(x=>[x.invoice_id,x]));
+          INV_LIST=invRes.data.map(r=>{
+            const id=r.invoice_number||r.id;
+            const hhmm=r.approved_at?new Date(r.approved_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'10:15';
+            const vendorName=r.suppliers?.name||'Pemasok';
+            const amt=Number(r.amount)||0;
+            if(rawMap.has(id)){
+              const target=rawMap.get(id);
+              target.vendor_name=vendorName;
+              target.amount=amt;
+              target.bank_account=r.bank_account_target||target.bank_account;
+            }
+            return {
+              id,
+              vendor:vendorName,
+              bank:r.bank_account_target,
+              app:`${r.approved_by} · ${hhmm}`,
+              amt,
+              st:r.ui_category||'ok',
+              inc:r.incident_id||''
+            };
+          });
+        }
+
+        const defInc=INCIDENTS[0];
+        if(defInc&&incRes?.data){
+          const inc=incRes.data;
+          const g=inc.gates_json||{};
+          defInc.done={};
+          if(g.hold)defInc.done.hold=1;
+          if(g.call)defInc.done.call=1;
+          if(g.gr)defInc.done.gr=1;
+          if(g.terima)defInc.done.terima=1;
+          defInc.closed=inc.closure_hash_sha256||'';
+          defInc.cost=Number(inc.token_cost_idr)||0;
+          if(inc.status==='PENDING_APPROVAL'||inc.status==='REMEDIATION'||inc.status==='CLOSED'){
+            defInc.stage=3;defInc.run=0;defInc.agent=-1;
+          }else{
+            defInc.stage=0;defInc.run=0;defInc.agent=-1;
+          }
+        }
+        if(defInc&&logRes?.data){
+          defInc.log=logRes.data.map(l=>[
+            new Date(l.created_at).toLocaleTimeString('id-ID'),
+            l.actor_role||'Sistem',
+            l.notes||l.action_label
+          ]);
+        }
+        selectIncidentByIndex(0);
       }
-      if(defInc&&logRes.data){
-        defInc.log=logRes.data.map(l=>[
-          new Date(l.created_at).toLocaleTimeString('id-ID'),
-          l.actor_role||'Sistem',
-          l.notes||l.action_label
-        ]);
-      }
+    }else if(!isCustomBatch||POLICY.runCode==='PR-2026-W52'){
+      isCustomBatch=true;
+      POLICY.runCode='Belum ada batch';
+      RAW_INVOICES=[];
+      CLEARED_CLUSTERS=[];
+      INCIDENTS=[];
+      INV_LIST=[];
       selectIncidentByIndex(0);
     }
 
     sbReady=true;
     // Sinkronkan kebijakan & kontrak Supabase ke FastAPI store di latar belakang
     buildApiHeaders(true).then(hdrs=>{
-      fetch(`${JELI_API_BASE}/api/supabase/sync`,{method:'POST',headers:hdrs}).catch(()=>{});
+      fetch(`${JELI_API_BASE}/api/supabase/sync?company_id=${encodeURIComponent(myCompanyId)}`,{method:'POST',headers:hdrs}).catch(()=>{});
     });
     return true;
   }catch(err){
@@ -2696,7 +3098,7 @@ function start(){
     log(`Keamanan (${activeRole})`,note);
     persistAuditToSupabase('RBAC_403_INVESTIGATE','Mulai Pemeriksaan AI','REJECTED',note);
     go('dashboard');
-    dialog('403 Forbidden — Izin Investigasi AI Diperlukan',`Jabatan aktif Anda (<b>${esc(activeRole)}</b>) tidak memiliki izin <b>Investigasi Agen AI</b>.${canSwitchRole()?` Silakan beralih ke <b>Staf AP</b> atau <b>Finance Director</b>.`:''}`);
+    dialog('403 Forbidden: Izin Investigasi AI Diperlukan',`Jabatan aktif Anda (<b>${esc(activeRole)}</b>) tidak memiliki izin <b>Investigasi Agen AI</b>.${canSwitchRole()?` Silakan beralih ke <b>Staf AP</b> atau <b>Finance Director</b>.`:''}`);
     return;
   }
   if(!inc.stage&&!inc.run){
@@ -2707,7 +3109,7 @@ function start(){
     inc._apiPending=true;
     inc._apiStartedAt=Date.now();
     inc._elapsedSec=0;
-    const planMsg=`PLAN: Memulai pipeline live 4 Agen AI pada ${inc.id} (${inc.invoices.map(x=>x.invoice_id).join(', ')}) — batch ${inc.run_id||POLICY.runCode}.`;
+    const planMsg=`PLAN: Memulai pipeline live 4 Agen AI pada ${inc.id} (${inc.invoices.map(x=>x.invoice_id).join(', ')}) batch ${inc.run_id||POLICY.runCode}.`;
     log('Orchestrator (API)',planMsg);
     persistIncidentToSupabase(inc);
     clearInterval(timer);
@@ -2759,34 +3161,49 @@ function start(){
 }
 
 async function loginWithSupabase(email,pass,isDemo=false,fallbackUser=null){
+  const prevUserId=authUser?.id||null;
+  isLoggingIn=true;
   authBusy=true;authErr='';authMsg='';authOk='';draw();
   setQuickDemoFlag(isDemo);
-  if(sb){
-    const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
-    if(error){
+  try{
+    if(sb){
+      const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
+      if(error){
+        setQuickDemoFlag(false);
+        if(/email not confirmed/i.test(error.message||''))pendingEmail=email;
+        authErr=mapAuthError(error);
+        authBusy=false;
+        draw();
+        return;
+      }
+      if(prevUserId!==data.user.id){demoSeen=false;demoOpen=false}
+      sbReady=false;
+      await syncWorkspaceFromSupabase(data.user,isDemo);
+      probeBackendHealth();
       authBusy=false;
-      setQuickDemoFlag(false);
-      if(/email not confirmed/i.test(error.message||''))pendingEmail=email;
-      authErr=mapAuthError(error);
+      v='dashboard';
+      dashTab='overview';
       draw();
+      scrollTo(0,0);
       return;
     }
-    await syncWorkspaceFromSupabase(data.user,isDemo);
-    probeBackendHealth();
+    if(fallbackUser){
+      const rc=ROLE_CODES[fallbackUser.role]||'AP_STAFF';
+      saveSession({name:fallbackUser.name,email:fallbackUser.email,role:fallbackUser.role,baseRole:fallbackUser.role,baseRoleCode:rc,isDemo});
+      activeRole=fallbackUser.role;
+      if(S)S.role=activeRole;
+      demoSeen=false;demoOpen=false;
+      authBusy=false;
+      v='dashboard';dashTab='overview';draw();scrollTo(0,0);
+    }
+  }catch(err){
+    setQuickDemoFlag(false);
+    authErr=mapAuthError(err);
     authBusy=false;
-    v='dashboard';
-    dashTab='overview';
     draw();
-    scrollTo(0,0);
-    return;
-  }
-  authBusy=false;
-  if(fallbackUser){
-    const rc=ROLE_CODES[fallbackUser.role]||'AP_STAFF';
-    saveSession({name:fallbackUser.name,email:fallbackUser.email,role:fallbackUser.role,baseRole:fallbackUser.role,baseRoleCode:rc,isDemo});
-    activeRole=fallbackUser.role;
-    if(S)S.role=activeRole;
-    v='dashboard';dashTab='overview';draw();scrollTo(0,0);
+  }finally{
+    authBusy=false;
+    isLoggingIn=false;
   }
 }
 
@@ -2818,7 +3235,7 @@ function showTour(){
     </div>
     <div class="tour-acts">
       <button class="try" data-tour-try="${act}">${cta}</button>
-      <button class="p" data-tour>${tour<TOUR.length-1?'Lanjut →':'Selesai'}</button>
+      <button class="p" data-tour>${tour<TOUR.length-1?'Lanjut':'Selesai'}</button>
       <button class="tour-x" data-tour-close aria-label="Tutup panduan">×</button>
     </div>
     <div class="tour-bar"><i style="width:${((tour+1)/TOUR.length)*100}%"></i></div>
@@ -2870,14 +3287,14 @@ document.addEventListener('submit',async e=>{
     if(COMPANY_MEMBERS.some(u=>u.email.toLowerCase()===email)){dialog('Email Sudah Terdaftar','Email ini sudah ada di daftar anggota perusahaan.');return}
     if(sb&&window.supabase){
       const tmpSb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-      const {data,error}=await tmpSb.auth.signUp({email,password:pass,options:{data:{full_name:email.split('@')[0].replace(/[._]/g,' ')}}});
+      const {data,error}=await tmpSb.auth.signUp({email,password:pass,options:{data:{full_name:email.split('@')[0].replace(/[._]/g,' '),signup_mode:'join_company',company_id:COMPANY.id}}});
       if(error){dialog('Gagal Menambah Anggota',esc(mapAuthError(error)));return}
       if(data?.user?.id&&roleCode!=='AP_STAFF'){
         await sb.from('profiles').update({role_code:roleCode}).eq('id',data.user.id);
       }
-      const {data:profs}=await sb.from('profiles').select('id,full_name,email,company_id,role_code').order('created_at',{ascending:true});
+      const {data:profs}=await sb.from('profiles').select('id,full_name,email,company_id,role_code').eq('company_id',COMPANY.id).order('created_at',{ascending:true});
       if(profs)COMPANY_MEMBERS=profs.map(p=>({id:p.id,name:p.full_name,email:p.email,roleCode:p.role_code,role:CODE_TO_ROLE[p.role_code]||p.role_code}));
-      dialog('Anggota Ditambahkan',`Akun <b>${esc(email)}</b> telah didaftarkan di Supabase Auth dengan peran <b>${esc(roleName)}</b>.`);
+      dialog('Anggota Ditambahkan',`Akun <b>${esc(email)}</b> telah didaftarkan di <b>${esc(COMPANY.name)}</b> dengan peran <b>${esc(roleName)}</b>.`);
       draw();
       return;
     }
@@ -2907,6 +3324,18 @@ document.addEventListener('submit',async e=>{
 
   if(authMode==='signup'){
     const name=String(fd.get('name')||'').trim();
+    const companyName=String(fd.get('company_name')||'').trim();
+    const companyCode=String(fd.get('company_id')||'').trim().toUpperCase();
+    if(signupType==='new_company'&&!companyName){
+      authErr='Nama perusahaan wajib diisi untuk membuat workspace baru.';
+      draw();
+      return;
+    }
+    if(signupType==='join_company'&&!companyCode){
+      authErr='Kode perusahaan wajib diisi untuk bergabung.';
+      draw();
+      return;
+    }
     if(pass.length<6){
       authErr='Kata sandi minimal 6 karakter.';
       draw();
@@ -2914,10 +3343,16 @@ document.addEventListener('submit',async e=>{
     }
     authBusy=true;authErr='';authMsg='';authOk='';draw();
     setQuickDemoFlag(false);
+    const meta={
+      full_name:name||email.split('@')[0],
+      signup_mode:signupType
+    };
+    if(signupType==='new_company')meta.company_name=companyName;
+    else meta.company_id=companyCode;
     const {data,error}=await sb.auth.signUp({
       email,
       password:pass,
-      options:{data:{full_name:name||email.split('@')[0]}}
+      options:{data:meta}
     });
     authBusy=false;
     if(error){
@@ -3022,12 +3457,41 @@ document.addEventListener('click',async e=>{
   else if(d.step!==undefined){
     setStep(+d.step);
     clearInterval(stepTimer);
-    stepTimer=setInterval(()=>{if(!$('#pv')){clearInterval(stepTimer);return}setStep((stepIdx+1)%4)},5000);
+    const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(!reduced){
+      stepTimer=setInterval(()=>{
+        if(!$('#pv')){clearInterval(stepTimer);return}
+        if(document.hidden)return;
+        setStep((stepIdx+1)%4);
+      },5000);
+    }
   }
-  else if(d.authGo){go('auth');authMode=d.authGo;draw()}
+  else if(d.authGo){authMode=d.authGo;go('auth')}
   else if(d.sec){
-    const jump=()=>{navSec=d.sec;renderNav();const el=document.getElementById(d.sec);if(d.sec==='home'||!el)scrollTo({top:0,behavior:'smooth'});else scrollTo({top:el.getBoundingClientRect().top+scrollY-110,behavior:'smooth'})};
-    if(v!=='home'){go('home');setTimeout(jump,60)}else jump();
+    const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const jump=()=>{
+      navSec=d.sec;
+      navScrollLockUntil=Date.now()+(reduce?120:900);
+      syncNavActive();
+      const el=document.getElementById(d.sec);
+      const top=(d.sec==='home'||!el)?0:Math.max(0,el.getBoundingClientRect().top+scrollY-110);
+      scrollTo({top,behavior:reduce?'auto':'smooth'});
+    };
+    if(v!=='home'){navSec=d.sec;go('home');setTimeout(jump,60)}else jump();
+  }
+  else if(d.signupType){
+    signupType=d.signupType;
+    authErr='';
+    draw();
+  }
+  else if('copyCompany'in d){
+    try{await navigator.clipboard.writeText(COMPANY.id)}catch(_){}
+    copyCodeFeedback='Kode Disalin';
+    document.querySelectorAll('[data-copy-company]').forEach(btn=>btn.textContent=copyCodeFeedback);
+    setTimeout(()=>{
+      copyCodeFeedback='';
+      document.querySelectorAll('[data-copy-company]').forEach(btn=>btn.textContent='Salin Kode');
+    },2000);
   }
   else if(d.authTab){
     const em=$('#fEmail')?.value?.trim().toLowerCase();
@@ -3063,16 +3527,21 @@ document.addEventListener('click',async e=>{
     const u=DEFAULT_USERS[+d.quickLogin];
     if(u&&!authBusy)await loginWithSupabase(u.email,u.pass,true,u);
   }
-  else if('logout'in d){
+  else if('logout'in d||'logoutStayAuth'in d){
+    const stayAuth='logoutStayAuth'in d;
     clearInterval(timer);
     if(S)S.run=0;
     demoSeen=false;
     demoOpen=false;
     sbReady=false;
+    COMPANY={id:'COMP-NLD-01',name:'PT Nusantara Logistik & Distribusi'};
+    COMPANY_CONTRACTS=[];
     setQuickDemoFlag(false);
     if(sb){try{await sb.auth.signOut()}catch(_){}}
     saveSession(null);
-    v='home';
+    reset();
+    if(stayAuth){authMode='signin';authErr='';authMsg='';authOk='';v='auth'}
+    else{v='home'}
     draw();
     scrollTo(0,0);
   }
@@ -3117,7 +3586,7 @@ document.addEventListener('click',async e=>{
         new_supplier_days:POLICY.newDays,
         shortfall_tolerance:POLICY.tol,
         updated_at:new Date().toISOString()
-      }).eq('company_id','COMP-NLD-01');
+      }).eq('company_id',COMPANY.id);
       if(error)sbNote=` (Supabase: ${esc(error.message)})`;
     }
     try{
@@ -3134,7 +3603,7 @@ document.addEventListener('click',async e=>{
     if(sb&&sbReady){
       await sb.from('company_policies').update({
         approval_limit:50000000,split_pct:85,cool_days:14,vel_min:45,new_supplier_days:30,shortfall_tolerance:0,updated_at:new Date().toISOString()
-      }).eq('company_id','COMP-NLD-01');
+      }).eq('company_id',COMPANY.id);
     }
     try{await rescreenCurrentBatchViaBackend()}catch(_){}
     policyMsg='✓ Kebijakan dikembalikan ke pengaturan default Supabase & dievaluasi ulang di backend.';
@@ -3157,7 +3626,7 @@ document.addEventListener('click',async e=>{
     const newPerms={upload:0,escalate:1,investigate:0,approve:0,close:0,admin:0};
     if(sb&&sbReady){
       const {error}=await sb.from('company_roles').insert({
-        role_code:newCode,role_name:newName,company_id:'COMP-NLD-01',approval_limit:0,perms:newPerms,is_system:false
+        role_code:newCode,role_name:newName,company_id:COMPANY.id,approval_limit:0,perms:newPerms,is_system:false
       });
       if(error){dialog('Gagal Menambah Peran',esc(error.message));return}
     }
@@ -3177,7 +3646,7 @@ document.addEventListener('click',async e=>{
       if(sb&&sbReady){
         const {error}=await sb.from('company_roles').update({
           role_name:newName,approval_limit:newLimit,perms:updatedPerms
-        }).eq('role_code',cur.code);
+        }).eq('company_id',COMPANY.id).eq('role_code',cur.code);
         if(error){dialog('Gagal Menyimpan ke Supabase',esc(error.message));return}
       }
       cur.name=newName;cur.limit=newLimit;cur.perms=updatedPerms;
@@ -3191,13 +3660,14 @@ document.addEventListener('click',async e=>{
     const cur=ROLE_DEFS[roleSel];
     if(cur&&!cur.isSystem&&ROLE_DEFS.length>2){
       if(sb&&sbReady){
-        const {error}=await sb.from('company_roles').delete().eq('role_code',cur.code);
+        const {error}=await sb.from('company_roles').delete().eq('company_id',COMPANY.id).eq('role_code',cur.code);
         if(error){dialog('Gagal Menghapus Peran',esc(error.message));return}
       }
       ROLE_DEFS.splice(roleSel,1);roleSel=0;draw();
     }
   }
-  else if(d.sw){$('#stage').classList.toggle('on',d.sw=='1');document.querySelectorAll('[data-sw]').forEach(x=>x.setAttribute('aria-pressed',x==b))}
+  else if(d.sw){heroDetected=d.sw==='1';syncHeroCase(false)}
+  else if(d.hcase){heroCaseIdx=Number(d.hcase)||0;heroDetected=false;syncHeroCase(true)}
   else if('start'in d)start();
   else if(d.tab){if(!S||(S.run&&d.tab!=='Riwayat'))return;S.tab=d.tab;S.sel=null;S.step=-1;if(S.viewMode==='graph')graph();side()}
   else if(d.vmode){if(!S)return;S.viewMode=d.vmode;S.sel=null;S.step=-1;draw()}
@@ -3221,10 +3691,10 @@ document.addEventListener('click',async e=>{
     const a=steps.find(x=>x[0]==d.act);
     if(!a)return;
     if(!canRunGateRole(a[1])){
-      const note=`403 Forbidden: Ditolak saat mencoba "${a[2]}" — tugas ini khusus wewenang ${a[1]}.`;
+      const note=`403 Forbidden: Ditolak saat mencoba "${a[2]}", tugas ini khusus wewenang ${a[1]}.`;
       log(`Keamanan (${activeRole})`,note);
       persistAuditToSupabase('RBAC_403_'+a[0].toUpperCase(),a[2],'REJECTED',note);
-      dialog('403 Forbidden — Jabatan Tidak Sesuai',
+      dialog('403 Forbidden: Jabatan Tidak Sesuai',
         `Jabatan Anda saat ini adalah <b>${esc(activeRole)}</b>.<br><br>Untuk keamanan perusahaan, tindakan <b>${esc(a[2])}</b> hanya boleh dilakukan oleh <b>${a[1]}</b> (atau <b>Admin Perusahaan</b>). Percobaan ini telah dicatat ke <code>actions_audit_log</code> di Supabase.${canSwitchRole()?`<br><br>Silakan klik tombol <b>"Ganti ke ${a[1]}"</b> untuk melanjutkan simulasi.`:''}`);
       side();
     }else if(a[4]&&!S.done[a[4]]){
@@ -3249,7 +3719,7 @@ document.addEventListener('click',async e=>{
       const note=`400 Bad Request: Kasus belum bisa ditutup (${missing.length} langkah wajib belum selesai).`;
       log('AI Pengunci',note);
       persistAuditToSupabase('CLOSE_REJECTED','evaluate_closure_gates()','REJECTED',note);
-      dialog('400 Bad Request — Kasus Belum Bisa Ditutup',
+      dialog('400 Bad Request: Kasus Belum Bisa Ditutup',
         `Selesaikan dulu langkah wajib berikut sebelum kasus bisa ditutup:<ul style="margin:8px 0 0 18px">${missing.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`);
       side();
       return;
@@ -3258,7 +3728,7 @@ document.addEventListener('click',async e=>{
       const note=`403 Forbidden: Peran ${activeRole} tidak memiliki izin menutup kasus & menerbitkan segel SHA-256.`;
       log(`Keamanan (${activeRole})`,note);
       persistAuditToSupabase('RBAC_403_CLOSE','Penutupan Kasus SHA-256','REJECTED',note);
-      dialog('403 Forbidden — Izin Penutupan Kasus Diperlukan',
+      dialog('403 Forbidden: Izin Penutupan Kasus Diperlukan',
         `Jabatan aktif Anda (<b>${esc(activeRole)}</b>) belum memiliki izin <b>Tutup Kasus &amp; Bukti Audit</b>. Penutupan akhir hanya boleh disahkan oleh <b>Finance Director</b>, <b>Auditor Internal</b>, atau <b>Admin Perusahaan</b>.${canSwitchRole()?`<br><br>Gunakan pemilih peran di kiri bawah untuk beralih ke <b>Auditor Internal</b> atau <b>Finance Director</b>.`:''}`);
       side();
       return;
@@ -3298,15 +3768,28 @@ document.addEventListener('click',async e=>{
     draw();
   }
   else if('openDemo'in d){demoOpen=true;showDemoModal();showTour()}
+  else if('demoUpload'in d){
+    closeDemoModal();
+    dashTab='upload';
+    tour=99;
+    draw();
+    scrollTo(0,0);
+  }
+  else if('demoRoom'in d){
+    closeDemoModal();
+    dashTab='case';
+    tour=99;
+    draw();
+    scrollTo(0,0);
+  }
   else if('demoStart'in d){
-    demoOpen=false;
+    closeDemoModal();
     dashTab='case';
     tour=99;
     if(S&&!S.stage&&!S.run){start()}else{draw()}
-    showDemoModal();
     scrollTo(0,0);
   }
-  else if('demoSkip'in d){demoOpen=false;showDemoModal();showTour()}
+  else if('demoSkip'in d){closeDemoModal();showTour()}
   else if('tourClose'in d){tour=99;showTour()}
   else if(d.tourTry){
     if(!S)return;
@@ -3368,7 +3851,26 @@ document.addEventListener('input',e=>{
   if(e.target.id=='step'&&S){S.step=+e.target.value;graph();side();$('#step')?.focus()}
   if(e.target.id=='q'){const q=e.target.value.toLowerCase();document.querySelectorAll('[data-n]').forEach(g=>g.classList.toggle('dim',!g.getAttribute('aria-label').toLowerCase().includes(q)))}
 });
-document.addEventListener('keydown',e=>{const g=e.target.closest?.('[data-n]');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+document.addEventListener('click',e=>{
+  const m=$('#demoModal');
+  if(m&&!m.hidden&&e.target===m){closeDemoModal();showTour()}
+});
+document.addEventListener('keydown',e=>{
+  const m=$('#demoModal');
+  if(m&&!m.hidden){
+    if(e.key==='Escape'){e.preventDefault();closeDemoModal();showTour();return}
+    if(e.key==='Tab'){
+      const focusables=[...m.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(el=>!el.disabled);
+      if(focusables.length){
+        const first=focusables[0],last=focusables[focusables.length-1];
+        if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+        else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+      }
+      return;
+    }
+  }
+  const g=e.target.closest?.('[data-n]');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+});
 const hover=id=>{if(hl===id||drag)return;hl=id;const f=id&&[id,...E.filter(e=>e.includes(id)).flatMap(e=>[e[0],e[1]])];document.querySelectorAll('[data-n]').forEach(g=>g.classList.toggle('dim',!!f&&!f.includes(g.dataset.n)))};
 let drag;
 document.addEventListener('pointerover',e=>{if(e.target.closest('#g'))hover(e.target.closest('[data-n]')?.dataset.n||0)});
@@ -3376,42 +3878,74 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('#g'))drag={n:e.
 document.addEventListener('pointermove',e=>{if(!drag||!$('#g'))return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.m&&Math.hypot(dx,dy)<4)return;drag.m=1;const r=$('#g').getBoundingClientRect(),k=Math.max(vb[2]/r.width,vb[3]/r.height);if(drag.n&&pos[drag.n]){pos[drag.n][0]+=dx*k;pos[drag.n][1]+=dy*k}else{vb[0]-=dx*k;vb[1]-=dy*k}drag.x=e.clientX;drag.y=e.clientY;graph()});
 addEventListener('pointerup',()=>drag=null);
 const cd=()=>document.querySelectorAll('[data-cd]').forEach(x=>x.textContent=[sec/3600,sec/60%60,sec%60].map(n=>String(n|0).padStart(2,'0')).join(':'));
-setInterval(()=>{sec>0&&sec--;cd()},1000);
-new MutationObserver(()=>{const x=$('[data-cd]');x&&!x.textContent&&cd()}).observe(app,{childList:true,subtree:true});
+setInterval(()=>{if(!document.hidden&&sec>0){sec--;if(v==='dashboard')cd()}},1000);
 
-/* Boot: Restore Supabase Auth Session & Cek Kesehatan Backend AI FastAPI */
+/* Boot: Restore cached session & Supabase Auth Session cleanly */
+loadSession();
+if(authUser){
+  activeRole=authUser.role||'Staf AP';
+  if(authUser.companyId)COMPANY={id:authUser.companyId,name:authUser.companyName||authUser.companyId};
+}
 reset();
 go('home');
 probeBackendHealth();
 (async function bootSupabaseAuth(){
   if(!sb)return;
   try{
-    sb.auth.onAuthStateChange(async(event,session)=>{
+    sb.auth.onAuthStateChange((event,session)=>{
+      // Jaga callback tetap sinkron agar tidak deadlock Web Lock Supabase Auth v2
       if(event==='SIGNED_IN'&&session?.user){
-        if(inRecoveryFlow)return;
-        if(!sbReady)await syncWorkspaceFromSupabase(session.user,isQuickDemoFlag());
-        if(v==='auth'||wantDash){
-          wantDash=false;
-          v='dashboard';dashTab='overview';
-          draw();scrollTo(0,0);
-        }
+        if(inRecoveryFlow||isLoggingIn)return;
+        const user=session.user;
+        setTimeout(async()=>{
+          if(inRecoveryFlow||isLoggingIn)return;
+          if(!sbReady)await syncWorkspaceFromSupabase(user,isQuickDemoFlag());
+          if(v==='auth'||wantDash){
+            wantDash=false;
+            v='dashboard';dashTab='overview';
+            draw();scrollTo(0,0);
+          }else{
+            renderNav();
+            syncConnPill();
+          }
+        },0);
       }else if(event==='SIGNED_OUT'){
-        inRecoveryFlow=false;
-        sbReady=false;
-        saveSession(null);
-        setQuickDemoFlag(false);
-        if(v==='dashboard')v='home';
-        draw();
+        setTimeout(()=>{
+          if(isLoggingIn)return;
+          inRecoveryFlow=false;
+          sbReady=false;
+          demoSeen=false;
+          demoOpen=false;
+          COMPANY={id:'COMP-NLD-01',name:'PT Nusantara Logistik & Distribusi'};
+          COMPANY_CONTRACTS=[];
+          saveSession(null);
+          setQuickDemoFlag(false);
+          reset();
+          if(v==='dashboard'){v='home';draw()}
+          else{renderNav()}
+        },0);
       }
     });
 
     const {data:{session}}=await sb.auth.getSession();
     if(session?.user){
       await syncWorkspaceFromSupabase(session.user,isQuickDemoFlag());
-      draw();
+      if(v==='auth'||wantDash){
+        wantDash=false;
+        v='dashboard';dashTab='overview';
+        draw();scrollTo(0,0);
+      }else if(v==='dashboard'){
+        draw();
+      }else{
+        renderNav();
+      }
     }else if(authUser){
       saveSession(null);
-      draw();
+      COMPANY={id:'COMP-NLD-01',name:'PT Nusantara Logistik & Distribusi'};
+      COMPANY_CONTRACTS=[];
+      reset();
+      if(v==='dashboard'){v='home';draw()}
+      else{renderNav()}
     }
   }catch(err){console.warn('Auth boot warning:',err)}
 })();

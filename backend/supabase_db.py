@@ -183,9 +183,16 @@ def sync_policy_and_contracts_from_supabase(
     )
     ctr_status, ctr_data = _rest_request(
         "GET",
-        "contracts?select=*",
+        f"contracts?company_id=eq.{cid_q}&select=*",
         access_token=access_token,
     )
+    # Kompatibilitas sebelum migrasi multi-tenant dijalankan (tabel contracts belum punya kolom company_id)
+    if ctr_status == 400 and company_id == "COMP-NLD-01":
+        ctr_status, ctr_data = _rest_request(
+            "GET",
+            "contracts?select=*",
+            access_token=access_token,
+        )
 
     pol_synced = False
     ctr_synced = False
@@ -203,7 +210,7 @@ def sync_policy_and_contracts_from_supabase(
         )
         pol_synced = True
 
-    if 200 <= ctr_status < 300 and isinstance(ctr_data, list) and ctr_data:
+    if 200 <= ctr_status < 300 and isinstance(ctr_data, list):
         mapped_contracts: List[FrameworkContract] = []
         for row in ctr_data:
             code = str(
@@ -229,9 +236,9 @@ def sync_policy_and_contracts_from_supabase(
                     ),
                 )
             )
-        if mapped_contracts:
-            store.contracts = mapped_contracts
-            ctr_synced = True
+        # Set daftar kontrak termasuk [] agar kontrak tenant lain tidak bocor
+        store.contracts = mapped_contracts
+        ctr_synced = True
 
     return {
         "synced": pol_synced or ctr_synced,
@@ -340,12 +347,14 @@ def persist_screening_to_supabase(
     access_token: Optional[str] = None,
     actor_user_id: Optional[str] = None,
     actor_role: Optional[str] = None,
+    company_id: Optional[str] = None,
 ) -> bool:
     """Sinkronkan hasil pemindaian batch baru (CSV/JSON) ke Supabase bila diizinkan RLS."""
     if not is_supabase_configured():
         return False
 
     run_id = str(result.get("run_id") or "PR-LIVE-UI")
+    cid = (company_id or "").strip() or "COMP-NLD-01"
     incidents: List[IncidentContext] = list(result.get("incidents") or [])
     ok_any = False
 
@@ -355,7 +364,7 @@ def persist_screening_to_supabase(
         "payment_runs?on_conflict=id",
         payload={
             "id": run_id,
-            "company_id": "COMP-NLD-01",
+            "company_id": cid,
             "total_invoices": len(result.get("invoices") or []),
             "total_amount": int(result.get("total_amount") or 0),
         },

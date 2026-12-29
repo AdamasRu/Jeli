@@ -454,6 +454,7 @@ def screen_batch(
         access_token=extract_bearer_token(authorization),
         actor_user_id=body.actor_user_id,
         actor_role=body.actor_role,
+        company_id=(body.policy.company_id if body.policy else None),
     )
     return _format_screening_response(result, supabase_synced=sb_synced)
 
@@ -568,6 +569,7 @@ async def upload_batch_csv(
         access_token=extract_bearer_token(authorization),
         actor_user_id=actor_user_id,
         actor_role=actor_role,
+        company_id=(parsed_policy.company_id if parsed_policy else None),
     )
     return _format_screening_response(
         result,
