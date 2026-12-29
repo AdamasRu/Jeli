@@ -1,0 +1,13 @@
+invoice_id,vendor_name,amount,po_id,po_amount,gr_id,gr_amount,bank_account,legacy_bank_account,bank_changed_days_ago,vendor_phone,vendor_registered_days,approver_id,approved_time,email_domain,official_domain,contract_id
+INV-2001,PT Surya Logistik,47500000,PO-2026-8101,47500000,GR-2026-9101,25000000,BCA ****9001,BCA ****1004,3,+62-21-6600-1122,320,MGR-OPS-07,08:10,suryal0gistik.co.id,suryalogistik.co.id,
+INV-2002,CV Bintang Kirim,48000000,PO-2026-8102,48000000,GR-2026-9102,30000000,BCA ****9001,Mandiri ****2088,3,021-6600-1122,14,MGR-OPS-07,08:22,bintangkirim.id,bintangkirim.id,
+INV-2003,UD Harapan Jaya,46500000,PO-2026-8103,46500000,GR-2026-9103,46500000,BCA ****9001,BRI ****3099,3,+62-21-6600-9988,180,MGR-OPS-07,08:38,harapanjaya.id,harapanjaya.id,
+INV-2004,PT Baja Sentral,28000000,PO-2026-8201,25000000,GR-2026-9201,25000000,BNI ****4412,BNI ****0112,10,+62-21-3344-5566,400,MGR-PROC-05,10:00,bajasentral.co.id,bajasentral.co.id,
+INV-2005,PT Baja Sentral,22000000,PO-2026-8202,22000000,GR-2026-9202,22000000,BNI ****4412,BNI ****0112,10,+62-21-3344-5566,400,MGR-PROC-05,12:00,bajasentral.co.id,bajasentral.co.id,
+INV-2006,PT Mitra Kemasan Sejahtera,46000000,PO-2026-8301,46000000,GR-2026-9301,46000000,BCA ****7100,BCA ****7100,365,+62-21-5588-7100,740,MGR-LOG-02,09:00,mitrakemasan.co.id,mitrakemasan.co.id,KPR-2026-09
+INV-2007,PT Mitra Kemasan Sejahtera,47000000,PO-2026-8302,47000000,GR-2026-9302,47000000,BCA ****7100,BCA ****7100,365,+62-21-5588-7100,740,MGR-LOG-02,14:00,mitrakemasan.co.id,mitrakemasan.co.id,KPR-2026-09
+INV-2008,CV Karya Pemula,15000000,PO-2026-8401,15000000,GR-2026-9401,15000000,BRI ****8111,BRI ****8111,90,+62-21-4455-8811,10,MGR-PROC-01,11:00,karyapemula.id,karyapemula.id,
+INV-2009,PT Transindo Armada,32000000,PO-2026-8501,32000000,GR-2026-9501,32000000,BCA ****2011,BCA ****2011,400,+62-21-5501-1001,500,MGR-PROC-01,09:30,transindo.co.id,transindo.co.id,
+INV-2010,PT Sinar Ban Nusantara,29500000,PO-2026-8502,29500000,GR-2026-9502,29500000,BRI ****7721,BRI ****7721,400,+62-21-5501-1003,500,MGR-PROC-02,13:15,sinarban.co.id,sinarban.co.id,
+INV-2011,CV Pelita Suku Cadang,41000000,PO-2026-8503,41000000,GR-2026-9503,41000000,Mandiri ****4410,Mandiri ****4410,250,+62-21-5501-1005,620,MGR-PROC-03,15:00,pelitasukucadang.id,pelitasukucadang.id,
+INV-2012,PT Garda Oli Industri,60000000,PO-2026-8504,60000000,GR-2026-9504,60000000,BNI ****9012,BNI ****9012,300,+62-21-5501-1009,810,DIR-FIN-01,16:20,gardaoli.co.id,gardaoli.co.id,

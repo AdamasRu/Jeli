@@ -10,7 +10,9 @@ Mendukung:
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -86,6 +88,67 @@ def resolve_gemini_api_keys(primary_env_var: str = "") -> List[str]:
         if var != primary_env_var:
             _append_unique(keys, os.getenv(var, ""))
     return keys
+
+
+def _try_parse_json_dict(candidate: str) -> Optional[Dict[str, Any]]:
+    """Coba parse satu kandidat string menjadi dict JSON, termasuk perbaikan trailing comma."""
+    cleaned = candidate.strip()
+    if not cleaned:
+        return None
+    attempts = [
+        cleaned,
+        re.sub(r",(\s*[}\]])", r"\1", cleaned),
+    ]
+    for text in attempts:
+        try:
+            obj = json.loads(text, strict=False)
+            if isinstance(obj, dict):
+                return obj
+        except json.JSONDecodeError:
+            pass
+        decoder = json.JSONDecoder(strict=False)
+        idx = text.find("{")
+        while idx != -1:
+            try:
+                obj, _ = decoder.raw_decode(text[idx:])
+                if isinstance(obj, dict):
+                    return obj
+            except json.JSONDecodeError:
+                pass
+            idx = text.find("{", idx + 1)
+    return None
+
+
+def extract_json_object(text: str, agent_label: str = "LLM") -> Dict[str, Any]:
+    """Ekstrak objek JSON pertama dari respons teks LLM secara toleran.
+
+    Menangani fenced code block (` ```json ... ``` `), teks pengantar/penutup,
+    trailing comma (mis. `, ]` atau `, }`), serta control character ringan.
+    """
+    cleaned = str(text or "").strip()
+    if not cleaned:
+        raise ValueError(f"Respons {agent_label} kosong.")
+
+    # 1. Cek semua fenced code block terlebih dahulu
+    for m in re.finditer(r"```(?:json)?\s*(.*?)\s*```", cleaned, re.DOTALL | re.IGNORECASE):
+        parsed = _try_parse_json_dict(m.group(1))
+        if parsed is not None:
+            return parsed
+
+    # 2. Coba substring dari '{' pertama ke '}' terakhir
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        parsed = _try_parse_json_dict(cleaned[start : end + 1])
+        if parsed is not None:
+            return parsed
+
+    # 3. Coba pindai langsung seluruh teks
+    parsed = _try_parse_json_dict(cleaned)
+    if parsed is not None:
+        return parsed
+
+    raise ValueError(f"Respons {agent_label} tidak mengandung objek JSON valid.")
 
 
 def call_gemini_with_retry(

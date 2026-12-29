@@ -90,6 +90,53 @@ class JeliDataStore:
         self.auto_clear_ids: List[str] = []
         self.audit_logs: List[Dict[str, Any]] = []
 
+    def screen_invoices(
+        self,
+        invoices: List[InvoiceRecord],
+        run_id: str = "PR-LIVE-01",
+        policy: Optional[PolicyConfig] = None,
+        contracts: Optional[List[FrameworkContract]] = None,
+        external_email: Optional[ExternalEmailEvidence] = None,
+        actor: str = "RULE_ENGINE",
+        action: str = "PRE_SCREENING",
+        source_label: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Jalankan screening deterministik, simpan ke store, dan catat ke log audit."""
+        active_policy = policy or self.policy
+        active_contracts = (
+            [c.model_copy() for c in contracts]
+            if contracts is not None
+            else self.contracts
+        )
+        result = run_deterministic_screening(
+            invoices=invoices,
+            run_id=run_id,
+            policy=active_policy,
+            contracts=active_contracts,
+            external_email=external_email,
+        )
+        self.policy = active_policy
+        self.contracts = active_contracts
+        self.invoices = list(invoices)
+        self.incidents = {inc.incident_id: inc for inc in result["incidents"]}
+        self.cleared_clusters = result["cleared_clusters"]
+        self.auto_clear_ids = result["auto_clear_ids"]
+
+        src_note = f" ({source_label})" if source_label else ""
+        self.audit_logs.append(
+            {
+                "timestamp": _now_ts(),
+                "actor": actor,
+                "action": action,
+                "detail": (
+                    f"Batch {run_id}{src_note} dipindai: {len(self.invoices)} invoice, "
+                    f"{len(self.auto_clear_ids)} invoice AUTO-CLEAR/CLEARED, "
+                    f"{len(self.incidents)} klaster aktif."
+                ),
+            }
+        )
+        return result
+
     def seed_from_csv(
         self,
         csv_path: str | Path,
@@ -97,29 +144,13 @@ class JeliDataStore:
         external_email: Optional[ExternalEmailEvidence] = None,
     ) -> Dict[str, Any]:
         """Muat invoice dari CSV lalu jalankan screening deterministik."""
-        self.invoices = load_invoices_from_csv(csv_path)
-        result = run_deterministic_screening(
-            invoices=self.invoices,
+        loaded = load_invoices_from_csv(csv_path)
+        return self.screen_invoices(
+            invoices=loaded,
             run_id=run_id,
-            policy=self.policy,
-            contracts=self.contracts,
             external_email=external_email,
+            source_label=Path(csv_path).name,
         )
-        self.incidents = {inc.incident_id: inc for inc in result["incidents"]}
-        self.cleared_clusters = result["cleared_clusters"]
-        self.auto_clear_ids = result["auto_clear_ids"]
-        self.audit_logs.append(
-            {
-                "timestamp": _now_ts(),
-                "actor": "RULE_ENGINE",
-                "action": "PRE_SCREENING",
-                "detail": (
-                    f"Batch {run_id} dipindai: {len(self.auto_clear_ids)} invoice "
-                    f"AUTO-CLEAR/CLEARED, {len(self.incidents)} klaster aktif."
-                ),
-            }
-        )
-        return result
 
 
 _STORE: Optional[JeliDataStore] = None

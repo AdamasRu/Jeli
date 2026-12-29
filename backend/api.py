@@ -2,8 +2,9 @@
 
 Endpoint:
 - GET  /api/health                        -> cek status server, orchestrator & env API key
-- GET  /api/incidents                     -> daftar klaster insiden aktif (seed dari kasus-uji-live.csv)
-- POST /api/batches/screen                -> jalankan screening deterministik untuk batch CSV/dinamis
+- GET  /api/incidents                     -> daftar klaster insiden aktif dari batch yang sudah diunggah
+- POST /api/batches/screen                -> jalankan screening deterministik untuk batch JSON
+- POST /api/batches/upload                -> unggah file CSV baru, validasi, & jalankan screening deterministik
 - POST /api/incidents/{id}/investigate    -> jalankan pipeline Agen 1 -> Agen 2 -> Agen 3
 - POST /api/incidents/{id}/challenge      -> jalankan Agen 2 (Challenger / Groq) secara terpisah
 - POST /api/incidents/{id}/close          -> jalankan Agen 4 (Verifier / Gemini + SHA-256)
@@ -16,6 +17,7 @@ Lalu buka http://localhost:8000/Jeli.html
 
 from __future__ import annotations
 
+import json
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -28,10 +30,10 @@ try:
 except ImportError:
     pass
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from backend.agents._gemini_helper import resolve_gemini_api_keys
 from backend.agents.challenger import _resolve_api_keys as resolve_challenger_api_keys, run_challenger
@@ -45,7 +47,7 @@ from backend.rules import (
     evaluate_cluster_rules,
     is_look_alike_domain,
     normalize_phone,
-    run_deterministic_screening,
+    parse_invoices_from_csv_text,
     verify_framework_agreement,
 )
 from backend.schemas import (
@@ -54,6 +56,7 @@ from backend.schemas import (
     CloseCaseRequest,
     CloseCaseResponse,
     ExternalEmailEvidence,
+    FrameworkContract,
     IncidentContext,
     InvestigateResponse,
     InvestigatorOutput,
@@ -66,17 +69,11 @@ from backend.tools import get_store
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CSV_PATH = ROOT_DIR / "kasus-uji-live.csv"
-
-
-def _seed_store_if_empty() -> None:
-    store = get_store()
-    if not store.incidents and CSV_PATH.exists():
-        store.seed_from_csv(CSV_PATH, run_id="PR-LIVE-01")
+MAX_CSV_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    _seed_store_if_empty()
     yield
 
 
@@ -134,6 +131,7 @@ class ScreenBatchRequest(BaseModel):
     run_id: str = "PR-LIVE-UI"
     invoices: List[InvoiceRecord] = Field(default_factory=list)
     policy: Optional[PolicyConfig] = None
+    contracts: Optional[List[FrameworkContract]] = None
     external_email: Optional[ExternalEmailEvidence] = None
 
 
@@ -231,10 +229,8 @@ def _resolve_incident(
     email_evidence: Optional[ExternalEmailEvidence] = None,
     policy: Optional[PolicyConfig] = None,
 ) -> IncidentContext:
-    _seed_store_if_empty()
-    # Jika frontend mengirim `invoices`, SELALU bangun ulang konteks dari data itu
-    # agar batch default UI (PR-2026-W52 / CV Sumber Jaya) atau CSV upload tidak
-    # tertukar dengan seed awal kasus-uji-live.csv (PT Samudra Pangan).
+    # Jika frontend mengirim `invoices`, selalu bangun ulang konteks dari data itu
+    # agar sesuai dengan batch CSV yang sedang aktif di UI.
     if invoices:
         return _build_dynamic_incident(
             incident_id=incident_id,
@@ -276,7 +272,6 @@ def _make_stub_investigator(
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    _seed_store_if_empty()
     store = get_store()
     inv_keys = resolve_gemini_api_keys("INVESTIGATOR_API_KEY")
     res_keys = resolve_gemini_api_keys("RESOLVER_API_KEY")
@@ -303,7 +298,6 @@ def health() -> Dict[str, Any]:
 
 @app.get("/api/incidents")
 def list_incidents() -> Dict[str, Any]:
-    _seed_store_if_empty()
     store = get_store()
     return {
         "count": len(store.incidents),
@@ -322,29 +316,164 @@ def list_incidents() -> Dict[str, Any]:
     }
 
 
-@app.post("/api/batches/screen")
-def screen_batch(body: ScreenBatchRequest) -> Dict[str, Any]:
-    store = get_store()
-    pol = body.policy or store.policy
-    result = run_deterministic_screening(
-        invoices=body.invoices,
-        run_id=body.run_id,
-        policy=pol,
-        contracts=store.contracts,
-        external_email=body.external_email,
-    )
-    store.policy = pol
-    store.invoices = list(body.invoices)
-    store.incidents = {inc.incident_id: inc for inc in result["incidents"]}
-    store.cleared_clusters = result["cleared_clusters"]
-    store.auto_clear_ids = result["auto_clear_ids"]
+def _serialize_cleared_cluster(cl: Dict[str, Any]) -> Dict[str, Any]:
+    """Serialisasi klaster kontrak sah ke bentuk JSON-friendly."""
+    contract = cl.get("contract")
     return {
+        "id": cl["id"],
+        "status": cl.get("status", "CLEARED"),
+        "vendor_name": cl["vendor_name"],
+        "invoices": [
+            inv.model_dump() if isinstance(inv, BaseModel) else inv
+            for inv in cl.get("invoices", [])
+        ],
+        "exposure_total": cl.get("exposure_total", 0),
+        "shortfall_total": cl.get("shortfall_total", 0),
+        "contract": contract.model_dump() if isinstance(contract, BaseModel) else contract,
+        "rules": [
+            r.model_dump() if isinstance(r, BaseModel) else r
+            for r in cl.get("rules", [])
+        ],
+    }
+
+
+def _format_screening_response(
+    result: Dict[str, Any],
+    filename: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Bentuk respons seragam untuk endpoint screening JSON maupun upload CSV."""
+    payload: Dict[str, Any] = {
         "run_id": result["run_id"],
+        "invoice_count": len(result["invoices"]),
         "total_amount": result["total_amount"],
         "auto_clear_ids": result["auto_clear_ids"],
         "cleared_count": len(result["cleared_clusters"]),
+        "cleared_clusters": [
+            _serialize_cleared_cluster(cl) for cl in result["cleared_clusters"]
+        ],
+        "invoices": [inv.model_dump() for inv in result["invoices"]],
         "incidents": [inc.model_dump() for inc in result["incidents"]],
     }
+    if filename is not None:
+        payload["filename"] = filename
+    return payload
+
+
+@app.post("/api/batches/screen")
+def screen_batch(body: ScreenBatchRequest) -> Dict[str, Any]:
+    store = get_store()
+    result = store.screen_invoices(
+        invoices=body.invoices,
+        run_id=body.run_id,
+        policy=body.policy,
+        contracts=body.contracts,
+        external_email=body.external_email,
+    )
+    return _format_screening_response(result)
+
+
+@app.post("/api/batches/upload")
+async def upload_batch_csv(
+    file: UploadFile = File(..., description="File CSV daftar tagihan Payment Run"),
+    run_id: str = Form("PR-LIVE-UI"),
+    mail_body: Optional[str] = Form(None),
+    policy_json: Optional[str] = Form(None),
+    contracts_json: Optional[str] = Form(None),
+) -> Dict[str, Any]:
+    """Unggah file CSV baru, validasi & pindai di backend, lalu simpan ke JeliDataStore."""
+    filename = (file.filename or "").strip()
+    if not filename or not filename.lower().endswith(".csv"):
+        raise HTTPException(
+            status_code=400,
+            detail="File tidak valid. Unggah file berformat .csv.",
+        )
+
+    raw_bytes = await file.read(MAX_CSV_UPLOAD_BYTES + 1)
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="File CSV kosong.")
+    if len(raw_bytes) > MAX_CSV_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=400,
+            detail="Ukuran file CSV melebihi batas maksimum 5 MB.",
+        )
+
+    try:
+        csv_text = raw_bytes.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="Encoding file CSV tidak valid. Simpan file dalam format UTF-8.",
+        ) from exc
+
+    try:
+        invoices = parse_invoices_from_csv_text(csv_text)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    parsed_policy: Optional[PolicyConfig] = None
+    if policy_json and policy_json.strip():
+        try:
+            parsed_policy = PolicyConfig.model_validate(json.loads(policy_json))
+        except (json.JSONDecodeError, ValidationError) as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Format policy_json tidak valid: {exc}",
+            ) from exc
+
+    parsed_contracts: Optional[List[FrameworkContract]] = None
+    if contracts_json and contracts_json.strip():
+        try:
+            raw_contracts = json.loads(contracts_json)
+            if not isinstance(raw_contracts, list):
+                raise ValueError("contracts_json harus berupa array JSON.")
+            parsed_contracts = [
+                FrameworkContract.model_validate(item) for item in raw_contracts
+            ]
+        except (json.JSONDecodeError, ValidationError, ValueError) as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Format contracts_json tidak valid: {exc}",
+            ) from exc
+
+    external_email: Optional[ExternalEmailEvidence] = None
+    cleaned_mail = (mail_body or "").strip()
+    if cleaned_mail:
+        fake_row = next(
+            (
+                r
+                for r in invoices
+                if r.email_domain
+                and r.official_domain
+                and r.email_domain.lower() != r.official_domain.lower()
+            ),
+            None,
+        )
+        sender = (
+            f"finance@{fake_row.email_domain}"
+            if fake_row and fake_row.email_domain
+            else "external@vendor.id"
+        )
+        target_bank = fake_row.bank_account if fake_row else None
+        external_email = ExternalEmailEvidence(
+            sender=sender,
+            target_bank=target_bank,
+            body=cleaned_mail,
+            user_added=True,
+            prompt_injection_detected=detect_injection_pattern(cleaned_mail),
+        )
+
+    clean_run_id = (run_id or "").strip() or "PR-LIVE-UI"
+    store = get_store()
+    result = store.screen_invoices(
+        invoices=invoices,
+        run_id=clean_run_id,
+        policy=parsed_policy,
+        contracts=parsed_contracts,
+        external_email=external_email,
+        action="UPLOAD_BATCH_CSV",
+        source_label=filename,
+    )
+    return _format_screening_response(result, filename=filename)
 
 
 @app.post("/api/incidents/{incident_id}/investigate", response_model=InvestigateResponse)

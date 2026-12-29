@@ -21,6 +21,7 @@ import os
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from backend.agents._gemini_helper import extract_json_object
 from backend.schemas import (
     ChallengerInput,
     ChallengerOutput,
@@ -149,16 +150,8 @@ def _resolve_config(model_override: Optional[str] = None) -> Tuple[str, str, str
 
 
 def _extract_json_object(text: str) -> Dict[str, Any]:
-    """Ambil objek JSON pertama dari teks respons LLM (toleran terhadap fenced code block)."""
-    cleaned = text.strip()
-    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, re.DOTALL | re.IGNORECASE)
-    if fenced:
-        return json.loads(fenced.group(1))
-    start = cleaned.find("{")
-    end = cleaned.rfind("}")
-    if start != -1 and end != -1 and end > start:
-        return json.loads(cleaned[start : end + 1])
-    raise ValueError("Respons LLM Challenger tidak mengandung objek JSON valid.")
+    """Ambil objek JSON pertama dari teks respons LLM secara toleran."""
+    return extract_json_object(text, agent_label="LLM Challenger")
 
 
 def _unique_vendors(input_data: ChallengerInput) -> List[Tuple[str, str]]:

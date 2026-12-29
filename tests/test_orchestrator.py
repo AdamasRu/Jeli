@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from backend.agents._gemini_helper import (
     call_gemini_with_key_failover,
+    extract_json_object,
     resolve_gemini_api_keys,
 )
 from backend.agents.challenger import _resolve_api_keys as resolve_challenger_api_keys
@@ -288,6 +289,25 @@ class TestOrchestrator(unittest.TestCase):
         self.assertEqual(used_model, "gemini-3.5-flash-lite")
         self.assertTrue(any(k == "bad-key" for k, _ in calls))
         self.assertEqual(calls[-1], ("good-key", "gemini-3.5-flash-lite"))
+
+    def test_extract_json_object_handles_trailing_commas_and_prose(self) -> None:
+        raw = """Berikut hasil investigasi:
+```json
+{
+  "risk_level": "CRITICAL",
+  "key_findings": [
+    "Temuan 1",
+    "Temuan 2",
+  ],
+  "summary": "Ringkasan
+multi-baris",
+}
+```
+Catatan tambahan {bukan json}."""
+        parsed = extract_json_object(raw, agent_label="Test")
+        self.assertEqual(parsed["risk_level"], "CRITICAL")
+        self.assertEqual(parsed["key_findings"], ["Temuan 1", "Temuan 2"])
+        self.assertIn("Ringkasan", parsed["summary"])
 
 
 if __name__ == "__main__":

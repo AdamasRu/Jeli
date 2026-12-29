@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import io
 import json
 import re
 from pathlib import Path
@@ -102,41 +103,142 @@ def _opt_str(value: Any) -> Optional[str]:
     return text if text else None
 
 
+REQUIRED_CSV_COLUMNS: Tuple[str, ...] = ("invoice_id", "vendor_name", "amount")
+
+
+def _parse_non_negative_int(
+    raw_value: Any,
+    field_name: str,
+    line_no: int,
+    default: Optional[int] = None,
+) -> int:
+    text = str(raw_value if raw_value is not None else "").strip()
+    if text == "":
+        if default is not None:
+            return default
+        raise ValueError(f"Baris {line_no}: kolom '{field_name}' tidak boleh kosong.")
+    try:
+        num = float(text)
+    except ValueError as exc:
+        raise ValueError(
+            f"Baris {line_no}: nilai '{field_name}' tidak valid ('{text}')."
+        ) from exc
+    if num < 0:
+        raise ValueError(
+            f"Baris {line_no}: nilai '{field_name}' tidak boleh negatif ({text})."
+        )
+    return int(round(num))
+
+
+def parse_invoices_from_csv_text(csv_text: str) -> List[InvoiceRecord]:
+    """Parse & validasi teks CSV batch Payment Run menjadi list InvoiceRecord."""
+    cleaned = str(csv_text or "").lstrip("\ufeff")
+    if not cleaned.strip():
+        raise ValueError("File CSV kosong atau tidak memiliki baris data.")
+
+    reader = csv.DictReader(io.StringIO(cleaned))
+    if not reader.fieldnames:
+        raise ValueError("Header kolom CSV tidak ditemukan.")
+
+    normalized_headers = [
+        str(h).strip().lower() for h in reader.fieldnames if h is not None and str(h).strip()
+    ]
+    if not normalized_headers:
+        raise ValueError("Header kolom CSV kosong atau tidak valid.")
+
+    for req_col in REQUIRED_CSV_COLUMNS:
+        if req_col not in normalized_headers:
+            raise ValueError(
+                f'Kolom wajib "{req_col}" tidak ditemukan pada header CSV.'
+            )
+
+    records: List[InvoiceRecord] = []
+    seen_ids: set[str] = set()
+
+    for line_no, raw_row in enumerate(reader, start=2):
+        if not raw_row:
+            continue
+        row: Dict[str, str] = {
+            str(k).strip().lower(): str(v if v is not None else "").strip()
+            for k, v in raw_row.items()
+            if k is not None
+        }
+        if not any(row.values()):
+            continue
+
+        inv_id = _opt_str(row.get("invoice_id"))
+        if not inv_id:
+            raise ValueError(f"Baris {line_no}: kolom 'invoice_id' tidak boleh kosong.")
+        if inv_id in seen_ids:
+            raise ValueError(
+                f"Baris {line_no}: duplikat invoice_id '{inv_id}' di dalam file CSV."
+            )
+        seen_ids.add(inv_id)
+
+        vendor_name = _opt_str(row.get("vendor_name"))
+        if not vendor_name:
+            raise ValueError(
+                f"Baris {line_no}: kolom 'vendor_name' tidak boleh kosong."
+            )
+
+        amount = _parse_non_negative_int(row.get("amount"), "amount", line_no)
+        po_id = _opt_str(row.get("po_id")) or f"PO-{inv_id}"
+        po_amount = _parse_non_negative_int(
+            row.get("po_amount"), "po_amount", line_no, default=amount
+        )
+        gr_id = _opt_str(row.get("gr_id")) or f"GR-{inv_id}"
+        gr_amount = _parse_non_negative_int(
+            row.get("gr_amount"), "gr_amount", line_no, default=amount
+        )
+        bank_account = _opt_str(row.get("bank_account")) or "BCA ****0000"
+        legacy_bank = _opt_str(row.get("legacy_bank_account"))
+        bank_changed_days_ago = _parse_non_negative_int(
+            row.get("bank_changed_days_ago"),
+            "bank_changed_days_ago",
+            line_no,
+            default=365,
+        )
+        vendor_registered_days = _parse_non_negative_int(
+            row.get("vendor_registered_days"),
+            "vendor_registered_days",
+            line_no,
+            default=365,
+        )
+        email_domain = _opt_str(row.get("email_domain"))
+        official_domain = _opt_str(row.get("official_domain")) or email_domain
+
+        records.append(
+            InvoiceRecord(
+                invoice_id=inv_id,
+                vendor_name=vendor_name,
+                amount=amount,
+                po_id=po_id,
+                po_amount=po_amount,
+                gr_id=gr_id,
+                gr_amount=gr_amount,
+                bank_account=bank_account,
+                legacy_bank_account=legacy_bank,
+                bank_changed_days_ago=bank_changed_days_ago,
+                vendor_phone=_opt_str(row.get("vendor_phone")),
+                vendor_registered_days=vendor_registered_days,
+                approver_id=_opt_str(row.get("approver_id")),
+                approved_time=_opt_str(row.get("approved_time")),
+                email_domain=email_domain,
+                official_domain=official_domain,
+                contract_id=_opt_str(row.get("contract_id")),
+            )
+        )
+
+    if not records:
+        raise ValueError("File CSV kosong atau tidak memiliki baris data invoice.")
+
+    return records
+
+
 def load_invoices_from_csv(csv_path: str | Path) -> List[InvoiceRecord]:
     """Baca file CSV batch Payment Run menjadi list InvoiceRecord tervalidasi."""
     path = Path(csv_path)
-    records: List[InvoiceRecord] = []
-    with path.open("r", encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            if not row or not _opt_str(row.get("invoice_id")):
-                continue
-            records.append(
-                InvoiceRecord(
-                    invoice_id=str(row["invoice_id"]).strip(),
-                    vendor_name=str(row["vendor_name"]).strip(),
-                    amount=int(float(str(row["amount"]).strip() or 0)),
-                    po_id=str(row["po_id"]).strip(),
-                    po_amount=int(float(str(row["po_amount"]).strip() or 0)),
-                    gr_id=str(row["gr_id"]).strip(),
-                    gr_amount=int(float(str(row["gr_amount"]).strip() or 0)),
-                    bank_account=str(row["bank_account"]).strip(),
-                    legacy_bank_account=_opt_str(row.get("legacy_bank_account")),
-                    bank_changed_days_ago=int(
-                        float(str(row.get("bank_changed_days_ago", 0)).strip() or 0)
-                    ),
-                    vendor_phone=_opt_str(row.get("vendor_phone")),
-                    vendor_registered_days=int(
-                        float(str(row.get("vendor_registered_days", 0)).strip() or 0)
-                    ),
-                    approver_id=_opt_str(row.get("approver_id")),
-                    approved_time=_opt_str(row.get("approved_time")),
-                    email_domain=_opt_str(row.get("email_domain")),
-                    official_domain=_opt_str(row.get("official_domain")),
-                    contract_id=_opt_str(row.get("contract_id")),
-                )
-            )
-    return records
+    return parse_invoices_from_csv_text(path.read_text(encoding="utf-8-sig"))
 
 
 def verify_framework_agreement(
@@ -390,11 +492,7 @@ def run_deterministic_screening(
             and failed_rules[0].code == "SPLIT_PURCHASING"
             and active_contract is not None
         ):
-            cid = (
-                "INC-2026-02"
-                if run_id == "PR-2026-W52"
-                else f"INC-CLR-{len(cleared_clusters) + 1:02d}"
-            )
+            cid = f"INC-CLR-{len(cleared_clusters) + 1:02d}"
             cleared_clusters.append(
                 {
                     "id": cid,

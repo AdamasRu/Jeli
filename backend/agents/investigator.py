@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from backend.agents._gemini_helper import (
     call_gemini_with_key_failover,
+    extract_json_object,
     resolve_gemini_api_keys,
 )
 from backend.rules import format_rp
@@ -103,16 +104,8 @@ def _resolve_config(model_override: Optional[str] = None) -> Tuple[str, str]:
 
 
 def _extract_json_object(text: str) -> Dict[str, Any]:
-    """Ambil objek JSON pertama dari respons teks LLM (toleran terhadap fenced block)."""
-    cleaned = text.strip()
-    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, re.DOTALL | re.IGNORECASE)
-    if fenced:
-        return json.loads(fenced.group(1))
-    start = cleaned.find("{")
-    end = cleaned.rfind("}")
-    if start != -1 and end != -1 and end > start:
-        return json.loads(cleaned[start : end + 1])
-    raise ValueError("Respons LLM Investigator tidak mengandung objek JSON valid.")
+    """Ambil objek JSON pertama dari respons teks LLM secara toleran."""
+    return extract_json_object(text, agent_label="LLM Investigator")
 
 
 def _summarize_tool_result(name: str, result: Dict[str, Any]) -> str:
@@ -510,6 +503,7 @@ def run_investigator(
                 config=types.GenerateContentConfig(
                     system_instruction=_SYSTEM_PROMPT,
                     temperature=0.1,
+                    response_mime_type="application/json",
                 ),
                 clients_cache=clients_cache,
             )
@@ -544,7 +538,38 @@ def run_investigator(
             prompt_injection=prompt_injection,
         )
 
-        parsed = _extract_json_object(final_text)
+        try:
+            parsed = _extract_json_object(final_text)
+        except (ValueError, json.JSONDecodeError):
+            repair_contents = [
+                *contents,
+                types.Content(
+                    role="user",
+                    parts=[
+                        types.Part.from_text(
+                            text=(
+                                "Respons sebelumnya bukan JSON valid. Berdasarkan hasil tool di atas, "
+                                "kembalikan HANYA SATU objek JSON valid (tanpa markdown/komentar/trailing comma) "
+                                "dengan field: plan_steps, risk_level, key_findings, evidence_quotes, summary."
+                            )
+                        )
+                    ],
+                ),
+            ]
+            repair_resp, active_model = call_gemini_with_key_failover(
+                genai_mod=genai,
+                api_keys=api_keys,
+                primary_model=active_model,
+                contents=repair_contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=_SYSTEM_PROMPT,
+                    temperature=0.0,
+                    response_mime_type="application/json",
+                ),
+                clients_cache=clients_cache,
+            )
+            final_text = (getattr(repair_resp, "text", None) or "").strip()
+            parsed = _extract_json_object(final_text)
         raw_risk = str(parsed.get("risk_level", default_risk)).upper()
         risk_level: RiskLevel = (
             raw_risk if raw_risk in _VALID_RISK_LEVELS else default_risk  # type: ignore[assignment]
