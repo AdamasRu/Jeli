@@ -127,6 +127,7 @@ class TestCsvUploadBackend(unittest.TestCase):
                 "CHALLENGER_API_KEY_BACKUP": "",
                 "CHALLENGER_API_KEYS": "",
                 "AUDIT_WEBHOOK_URL": "",
+                "JELI_DISABLE_SUPABASE": "1",
             },
             clear=False,
         )

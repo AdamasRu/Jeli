@@ -1,18 +1,20 @@
-"""Server FastAPI untuk backend AI Jeli (4 sub-agen + orchestrator deterministik).
+"""Server FastAPI untuk backend AI Jeli (4 sub-agen + orchestrator deterministik + Supabase DB).
 
 Endpoint:
-- GET  /api/health                        -> cek status server, orchestrator & env API key
+- GET  /api/health                        -> cek status server, orchestrator, env API key, & Supabase
+- GET  /api/supabase/status               -> cek status & konektivitas database Supabase
+- POST /api/supabase/sync                 -> tarik kebijakan & kontrak terbaru dari Supabase ke store backend
 - GET  /api/incidents                     -> daftar klaster insiden aktif dari batch yang sudah diunggah
 - POST /api/batches/screen                -> jalankan screening deterministik untuk batch JSON
 - POST /api/batches/upload                -> unggah file CSV baru, validasi, & jalankan screening deterministik
-- POST /api/incidents/{id}/investigate    -> jalankan pipeline Agen 1 -> Agen 2 -> Agen 3
+- POST /api/incidents/{id}/investigate    -> jalankan pipeline Agen 1 -> Agen 2 -> Agen 3 (+ simpan ke Supabase)
 - POST /api/incidents/{id}/challenge      -> jalankan Agen 2 (Challenger / Groq) secara terpisah
-- POST /api/incidents/{id}/close          -> jalankan Agen 4 (Verifier / Gemini + SHA-256)
-- GET  / & /Jeli.html                     -> sajikan frontend Jeli.html di origin yang sama
+- POST /api/incidents/{id}/close          -> jalankan Agen 4 (Verifier / Gemini + SHA-256 + simpan ke Supabase)
+- GET  / & /Jeli.html & /index.html       -> sajikan frontend & aset UI di origin yang sama
 
 Jalankan dengan:
-    py -m uvicorn backend.api:app --reload --port 8000
-Lalu buka http://localhost:8000/Jeli.html
+    python -m uvicorn backend.api:app --reload --port 8000
+Lalu buka http://localhost:8000/Jeli.html (atau http://localhost:8000/index.html)
 """
 
 from __future__ import annotations
@@ -30,13 +32,17 @@ try:
 except ImportError:
     pass
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
 from backend.agents._gemini_helper import resolve_gemini_api_keys
-from backend.agents.challenger import _resolve_api_keys as resolve_challenger_api_keys, run_challenger
+from backend.agents.challenger import (
+    _resolve_api_keys as resolve_challenger_api_keys,
+    run_challenger,
+)
 from backend.orchestrator import (
     run_close_pipeline,
     run_investigation_pipeline,
@@ -65,24 +71,41 @@ from backend.schemas import (
     PolicyConfig,
     SharedPhoneLink,
 )
+from backend.supabase_db import (
+    extract_bearer_token,
+    get_supabase_credentials,
+    get_supabase_status,
+    is_supabase_configured,
+    persist_close_to_supabase,
+    persist_investigation_to_supabase,
+    persist_screening_to_supabase,
+    sync_policy_and_contracts_from_supabase,
+)
 from backend.tools import get_store
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CSV_PATH = ROOT_DIR / "kasus-uji-live.csv"
+COMPREHENSIVE_CSV_PATH = ROOT_DIR / "kasus-uji-komprehensif.csv"
+ASSETS_DIR = ROOT_DIR / "assets"
 MAX_CSV_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if is_supabase_configured():
+        try:
+            sync_policy_and_contracts_from_supabase(get_store())
+        except Exception:
+            pass
     yield
 
 
 app = FastAPI(
     title="Jeli AI Backend API",
-    version="0.2.0",
+    version="0.3.0",
     description=(
         "API backend multi-agent AI Jeli: Investigator (Rifqi), Challenger (Adrian), "
-        "Resolver (Rifqi), dan Verifier (Adrian) dengan orchestrator deterministik."
+        "Resolver (Rifqi), dan Verifier (Adrian) dengan orchestrator deterministik & integrasi Supabase."
     ),
     lifespan=lifespan,
 )
@@ -95,6 +118,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+if ASSETS_DIR.exists():
+    app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
+
 
 class InvestigateRequest(BaseModel):
     """Payload opsional dari frontend agar backend menganalisis klaster yang persis tampil di UI."""
@@ -103,6 +129,9 @@ class InvestigateRequest(BaseModel):
     invoices: Optional[List[InvoiceRecord]] = None
     email_evidence: Optional[ExternalEmailEvidence] = None
     policy: Optional[PolicyConfig] = None
+    contracts: Optional[List[FrameworkContract]] = None
+    actor_user_id: Optional[str] = None
+    actor_role: Optional[str] = None
 
 
 class ChallengeRequest(BaseModel):
@@ -112,6 +141,7 @@ class ChallengeRequest(BaseModel):
     invoices: Optional[List[InvoiceRecord]] = None
     email_evidence: Optional[ExternalEmailEvidence] = None
     policy: Optional[PolicyConfig] = None
+    contracts: Optional[List[FrameworkContract]] = None
     investigator_summary: Optional[str] = None
     prompt_injection_detected: bool = False
 
@@ -123,6 +153,8 @@ class CloseWithContextRequest(CloseCaseRequest):
     invoices: Optional[List[InvoiceRecord]] = Field(default=None)
     email_evidence: Optional[ExternalEmailEvidence] = None
     policy: Optional[PolicyConfig] = None
+    contracts: Optional[List[FrameworkContract]] = None
+    actor_user_id: Optional[str] = None
 
 
 class ScreenBatchRequest(BaseModel):
@@ -133,6 +165,19 @@ class ScreenBatchRequest(BaseModel):
     policy: Optional[PolicyConfig] = None
     contracts: Optional[List[FrameworkContract]] = None
     external_email: Optional[ExternalEmailEvidence] = None
+    actor_user_id: Optional[str] = None
+    actor_role: Optional[str] = None
+
+
+def _sync_store_overrides(
+    policy: Optional[PolicyConfig],
+    contracts: Optional[List[FrameworkContract]],
+) -> None:
+    store = get_store()
+    if policy is not None:
+        store.policy = policy.model_copy(deep=True)
+    if contracts is not None:
+        store.contracts = [c.model_copy(deep=True) for c in contracts]
 
 
 def _build_dynamic_incident(
@@ -141,8 +186,10 @@ def _build_dynamic_incident(
     invoices: List[InvoiceRecord],
     email_evidence: Optional[ExternalEmailEvidence],
     policy: Optional[PolicyConfig],
+    contracts: Optional[List[FrameworkContract]] = None,
 ) -> IncidentContext:
     """Bangun IncidentContext lengkap dari daftar invoice yang dikirim frontend."""
+    _sync_store_overrides(policy, contracts)
     store = get_store()
     pol = policy or store.policy
     rules, vel, exp, gr_tot, shortfall, new_bank = evaluate_cluster_rules(invoices, pol)
@@ -228,9 +275,11 @@ def _resolve_incident(
     invoices: Optional[List[InvoiceRecord]] = None,
     email_evidence: Optional[ExternalEmailEvidence] = None,
     policy: Optional[PolicyConfig] = None,
+    contracts: Optional[List[FrameworkContract]] = None,
 ) -> IncidentContext:
+    _sync_store_overrides(policy, contracts)
     # Jika frontend mengirim `invoices`, selalu bangun ulang konteks dari data itu
-    # agar sesuai dengan batch CSV yang sedang aktif di UI.
+    # agar sesuai dengan batch CSV / Supabase yang sedang aktif di UI.
     if invoices:
         return _build_dynamic_incident(
             incident_id=incident_id,
@@ -238,6 +287,7 @@ def _resolve_incident(
             invoices=invoices,
             email_evidence=email_evidence,
             policy=policy,
+            contracts=contracts,
         )
 
     store = get_store()
@@ -277,10 +327,13 @@ def health() -> Dict[str, Any]:
     res_keys = resolve_gemini_api_keys("RESOLVER_API_KEY")
     ver_keys = resolve_gemini_api_keys("VERIFIER_API_KEY")
     ch_keys = resolve_challenger_api_keys()
+    sb_url, _, _ = get_supabase_credentials()
     return {
         "status": "ok",
         "orchestrator": "deterministic_pipeline",
         "incidents_loaded": list(store.incidents.keys()),
+        "supabase_configured": is_supabase_configured(),
+        "supabase_url": sb_url or None,
         "groq_key_configured": bool(ch_keys),
         "gemini_key_configured": bool(inv_keys or res_keys or ver_keys),
         "investigator_key_configured": bool(inv_keys),
@@ -294,6 +347,28 @@ def health() -> Dict[str, Any]:
         "resolver_model": os.getenv("RESOLVER_MODEL", "gemini-3.5-flash-lite"),
         "verifier_model": os.getenv("VERIFIER_MODEL", "gemini-3.5-flash-lite"),
     }
+
+
+@app.get("/api/supabase/status")
+def supabase_status(
+    probe: bool = Query(default=False),
+    authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    token = extract_bearer_token(authorization)
+    return get_supabase_status(access_token=token, probe=probe)
+
+
+@app.post("/api/supabase/sync")
+def supabase_sync(
+    company_id: str = Query(default="COMP-NLD-01"),
+    authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    token = extract_bearer_token(authorization)
+    return sync_policy_and_contracts_from_supabase(
+        get_store(),
+        company_id=company_id,
+        access_token=token,
+    )
 
 
 @app.get("/api/incidents")
@@ -340,6 +415,7 @@ def _serialize_cleared_cluster(cl: Dict[str, Any]) -> Dict[str, Any]:
 def _format_screening_response(
     result: Dict[str, Any],
     filename: Optional[str] = None,
+    supabase_synced: bool = False,
 ) -> Dict[str, Any]:
     """Bentuk respons seragam untuk endpoint screening JSON maupun upload CSV."""
     payload: Dict[str, Any] = {
@@ -353,6 +429,7 @@ def _format_screening_response(
         ],
         "invoices": [inv.model_dump() for inv in result["invoices"]],
         "incidents": [inc.model_dump() for inc in result["incidents"]],
+        "supabase_synced": supabase_synced,
     }
     if filename is not None:
         payload["filename"] = filename
@@ -360,7 +437,10 @@ def _format_screening_response(
 
 
 @app.post("/api/batches/screen")
-def screen_batch(body: ScreenBatchRequest) -> Dict[str, Any]:
+def screen_batch(
+    body: ScreenBatchRequest,
+    authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
     store = get_store()
     result = store.screen_invoices(
         invoices=body.invoices,
@@ -369,7 +449,13 @@ def screen_batch(body: ScreenBatchRequest) -> Dict[str, Any]:
         contracts=body.contracts,
         external_email=body.external_email,
     )
-    return _format_screening_response(result)
+    sb_synced = persist_screening_to_supabase(
+        result,
+        access_token=extract_bearer_token(authorization),
+        actor_user_id=body.actor_user_id,
+        actor_role=body.actor_role,
+    )
+    return _format_screening_response(result, supabase_synced=sb_synced)
 
 
 @app.post("/api/batches/upload")
@@ -379,8 +465,11 @@ async def upload_batch_csv(
     mail_body: Optional[str] = Form(None),
     policy_json: Optional[str] = Form(None),
     contracts_json: Optional[str] = Form(None),
+    actor_user_id: Optional[str] = Form(None),
+    actor_role: Optional[str] = Form(None),
+    authorization: Optional[str] = Header(default=None),
 ) -> Dict[str, Any]:
-    """Unggah file CSV baru, validasi & pindai di backend, lalu simpan ke JeliDataStore."""
+    """Unggah file CSV baru, validasi & pindai di backend, lalu simpan ke JeliDataStore & Supabase."""
     filename = (file.filename or "").strip()
     if not filename or not filename.lower().endswith(".csv"):
         raise HTTPException(
@@ -470,16 +559,28 @@ async def upload_batch_csv(
         policy=parsed_policy,
         contracts=parsed_contracts,
         external_email=external_email,
+        actor=actor_role or "RULE_ENGINE",
         action="UPLOAD_BATCH_CSV",
         source_label=filename,
     )
-    return _format_screening_response(result, filename=filename)
+    sb_synced = persist_screening_to_supabase(
+        result,
+        access_token=extract_bearer_token(authorization),
+        actor_user_id=actor_user_id,
+        actor_role=actor_role,
+    )
+    return _format_screening_response(
+        result,
+        filename=filename,
+        supabase_synced=sb_synced,
+    )
 
 
 @app.post("/api/incidents/{incident_id}/investigate", response_model=InvestigateResponse)
 def investigate_incident(
     incident_id: str,
     body: Optional[InvestigateRequest] = None,
+    authorization: Optional[str] = Header(default=None),
 ) -> InvestigateResponse:
     req = body or InvestigateRequest()
     inc = _resolve_incident(
@@ -488,8 +589,17 @@ def investigate_incident(
         invoices=req.invoices,
         email_evidence=req.email_evidence,
         policy=req.policy,
+        contracts=req.contracts,
     )
-    return run_investigation_pipeline(inc)
+    resp = run_investigation_pipeline(inc)
+    persist_investigation_to_supabase(
+        incident=inc,
+        inv_resp=resp,
+        access_token=extract_bearer_token(authorization),
+        actor_user_id=req.actor_user_id,
+        actor_role=req.actor_role,
+    )
+    return resp
 
 
 @app.post("/api/incidents/{incident_id}/challenge", response_model=ChallengerOutput)
@@ -504,6 +614,7 @@ def challenge_incident(
         invoices=req.invoices,
         email_evidence=req.email_evidence,
         policy=req.policy,
+        contracts=req.contracts,
     )
     inv_out = _make_stub_investigator(
         inc,
@@ -517,20 +628,31 @@ def challenge_incident(
 def close_incident(
     incident_id: str,
     body: CloseWithContextRequest,
+    authorization: Optional[str] = Header(default=None),
 ) -> CloseCaseResponse:
     inc = _resolve_incident(
         incident_id,
         run_id=body.run_id,
-        invoices=body.invoices,
+        invoices=req_invoices if (req_invoices := body.invoices) is not None else None,
         email_evidence=body.email_evidence,
         policy=body.policy,
+        contracts=body.contracts,
     )
-    return run_close_pipeline(
+    resp = run_close_pipeline(
         incident=inc,
         gates=body.gates,
         closed_by_name=body.closed_by_name,
         closed_by_role=body.closed_by_role,
     )
+    persist_close_to_supabase(
+        incident=inc,
+        close_resp=resp,
+        gates=body.gates,
+        access_token=extract_bearer_token(authorization),
+        actor_user_id=body.actor_user_id,
+        actor_role=body.closed_by_role,
+    )
+    return resp
 
 
 @app.get("/")
@@ -554,3 +676,10 @@ def serve_landing_html() -> FileResponse:
 @app.get("/kasus-uji-live.csv")
 def serve_sample_csv() -> FileResponse:
     return FileResponse(CSV_PATH)
+
+
+@app.get("/kasus-uji-komprehensif.csv")
+def serve_comprehensive_csv() -> FileResponse:
+    if not COMPREHENSIVE_CSV_PATH.exists():
+        raise HTTPException(status_code=404, detail="kasus-uji-komprehensif.csv tidak ditemukan.")
+    return FileResponse(COMPREHENSIVE_CSV_PATH)
