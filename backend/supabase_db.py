@@ -342,6 +342,131 @@ def _insert_audit_log_to_supabase(
     return 200 <= code < 300
 
 
+class SupabaseAuthError(Exception):
+    """Error autentikasi atau otorisasi RBAC dari verifikasi server-side Supabase."""
+
+    def __init__(self, status_code: int, detail: str) -> None:
+        super().__init__(detail)
+        self.status_code = status_code
+        self.detail = detail
+
+
+def _auth_get_user(access_token: str, timeout: float = 4.5) -> Tuple[int, Any]:
+    """Verifikasi JWT pengguna melalui endpoint `/auth/v1/user` Supabase Auth."""
+    url, anon_key, service_key = get_supabase_credentials()
+    if not url or not is_supabase_configured():
+        return 0, None
+
+    api_key = anon_key or service_key
+    req = urllib.request.Request(
+        f"{url}/auth/v1/user",
+        headers={
+            "apikey": api_key,
+            "Authorization": f"Bearer {access_token}",
+            "Accept": "application/json",
+        },
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            status = int(getattr(resp, "status", 200))
+            raw = resp.read().decode("utf-8", errors="replace").strip()
+            return status, (json.loads(raw) if raw else None)
+    except urllib.error.HTTPError as exc:
+        return int(exc.code), {"message": str(exc)}
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        return 0, {"error": str(exc)}
+
+
+def verify_user_permission(
+    access_token: Optional[str],
+    required_perm: Optional[str] = None,
+    expected_company_id: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Verifikasi JWT Supabase, isolasi tenant, dan izin RBAC secara server-side.
+
+    - Jika Supabase tidak dikonfigurasi (mode offline/unit test), mengembalikan `None`.
+    - Jika `JELI_ENFORCE_AUTH=1` dan tidak ada JWT, melempar 401.
+    - Jika JWT dikirim, WAJIB valid di Supabase Auth, cocok `company_id`-nya,
+      dan memiliki izin `required_perm` di `company_roles.perms`.
+    """
+    enforce = os.getenv("JELI_ENFORCE_AUTH", "").strip() in ("1", "true", "TRUE", "yes")
+    if not is_supabase_configured():
+        return None
+
+    token = (access_token or "").strip()
+    if not token:
+        if enforce:
+            raise SupabaseAuthError(
+                401, "Autentikasi diperlukan: header Authorization Bearer JWT tidak ditemukan."
+            )
+        return None
+
+    user_status, user_data = _auth_get_user(token)
+    if user_status in (401, 403):
+        raise SupabaseAuthError(401, "Sesi autentikasi tidak valid atau telah kedaluwarsa.")
+    if user_status == 0 or not (200 <= user_status < 300) or not isinstance(user_data, dict):
+        if enforce:
+            raise SupabaseAuthError(503, "Layanan verifikasi autentikasi Supabase tidak terjangkau.")
+        return None
+
+    uid = str(user_data.get("id") or "").strip()
+    email = str(user_data.get("email") or "").strip().lower()
+    if not uid:
+        raise SupabaseAuthError(401, "Token JWT tidak mengandung identitas pengguna yang valid.")
+
+    uid_q = urllib.parse.quote(uid, safe="")
+    prof_status, prof_data = _rest_request(
+        "GET",
+        f"profiles?id=eq.{uid_q}&select=id,full_name,email,company_id,role_code&limit=1",
+        access_token=token,
+    )
+    if not (200 <= prof_status < 300) or not isinstance(prof_data, list) or not prof_data:
+        raise SupabaseAuthError(403, "Profil perusahaan pengguna tidak ditemukan di database.")
+
+    profile = prof_data[0]
+    user_company_id = str(profile.get("company_id") or "COMP-NLD-01").strip()
+    user_role_code = str(profile.get("role_code") or "AP_STAFF").strip()
+
+    if expected_company_id and expected_company_id.strip() and expected_company_id.strip() != user_company_id:
+        raise SupabaseAuthError(
+            403,
+            f"Akses lintas perusahaan ditolak: akun Anda terdaftar di {user_company_id}, bukan {expected_company_id}.",
+        )
+
+    cid_q = urllib.parse.quote(user_company_id, safe="")
+    rc_q = urllib.parse.quote(user_role_code, safe="")
+    role_status, role_data = _rest_request(
+        "GET",
+        f"company_roles?company_id=eq.{cid_q}&role_code=eq.{rc_q}&select=role_code,role_name,perms&limit=1",
+        access_token=token,
+    )
+    perms: Dict[str, Any] = {}
+    if 200 <= role_status < 300 and isinstance(role_data, list) and role_data:
+        raw_perms = role_data[0].get("perms")
+        if isinstance(raw_perms, dict):
+            perms = raw_perms
+
+    if required_perm:
+        is_admin = bool(int(perms.get("admin", 0) or 0)) or user_role_code == "COMP_ADMIN"
+        has_perm = is_admin or bool(int(perms.get(required_perm, 0) or 0))
+        if not has_perm:
+            raise SupabaseAuthError(
+                403,
+                f"403 Forbidden: Peran '{user_role_code}' tidak memiliki izin '{required_perm}' pada workspace {user_company_id}.",
+            )
+
+    return {
+        "verified": True,
+        "user_id": uid,
+        "email": email,
+        "full_name": str(profile.get("full_name") or email),
+        "company_id": user_company_id,
+        "role_code": user_role_code,
+        "perms": perms,
+    }
+
+
 def persist_screening_to_supabase(
     result: Dict[str, Any],
     access_token: Optional[str] = None,
@@ -355,46 +480,108 @@ def persist_screening_to_supabase(
 
     run_id = str(result.get("run_id") or "PR-LIVE-UI")
     cid = (company_id or "").strip() or "COMP-NLD-01"
+    invoices = list(result.get("invoices") or [])
     incidents: List[IncidentContext] = list(result.get("incidents") or [])
+    cleared_clusters = list(result.get("cleared_clusters") or [])
     ok_any = False
 
-    # Upsert payment_runs ringan (abaikan bila skema kolom berbeda atau dibatasi RLS)
+    raw_invoices_dump = [
+        inv.model_dump() if hasattr(inv, "model_dump") else inv for inv in invoices
+    ]
+    pr_payload_full = {
+        "id": run_id,
+        "company_id": cid,
+        "total_invoices": len(invoices),
+        "total_amount": int(result.get("total_amount") or 0),
+        "raw_invoices_json": raw_invoices_dump,
+    }
     pr_status, _ = _rest_request(
         "POST",
         "payment_runs?on_conflict=id",
-        payload={
-            "id": run_id,
-            "company_id": cid,
-            "total_invoices": len(result.get("invoices") or []),
-            "total_amount": int(result.get("total_amount") or 0),
-        },
+        payload=pr_payload_full,
         access_token=access_token,
         prefer="resolution=merge-duplicates,return=minimal",
     )
+    if pr_status == 400:
+        # Kompatibilitas bila kolom raw_invoices_json belum ditambahkan via migrasi
+        pr_status, _ = _rest_request(
+            "POST",
+            "payment_runs?on_conflict=id",
+            payload={
+                "id": run_id,
+                "company_id": cid,
+                "total_invoices": len(invoices),
+                "total_amount": int(result.get("total_amount") or 0),
+            },
+            access_token=access_token,
+            prefer="resolution=merge-duplicates,return=minimal",
+        )
     if 200 <= pr_status < 300:
         ok_any = True
 
+    flagged_inv_to_inc: Dict[str, str] = {}
+    for inc in incidents:
+        for inv in inc.invoices:
+            flagged_inv_to_inc[inv.invoice_id] = inc.incident_id
+
+    contract_inv_ids: set[str] = set()
+    for cl in cleared_clusters:
+        for inv in cl.get("invoices") or []:
+            inv_id = inv.invoice_id if hasattr(inv, "invoice_id") else inv.get("invoice_id")
+            if inv_id:
+                contract_inv_ids.add(str(inv_id))
+
     for inc in incidents:
         inc_q = urllib.parse.quote(inc.incident_id, safe="")
-        patch_status, _ = _rest_request(
-            "PATCH",
-            f"incidents?id=eq.{inc_q}",
+        base_inc_payload = {
+            "status": "OPEN",
+            "gates_json": {
+                "hold": False,
+                "call": False,
+                "gr": False,
+                "terima": False,
+            },
+            "closure_hash_sha256": None,
+            "token_cost_idr": 0,
+        }
+        inc_dump = inc.model_dump() if hasattr(inc, "model_dump") else {}
+        # Upsert baris incident baru (untuk CSV / tenant baru), fallback ke payload dasar / PATCH
+        upsert_status, _ = _rest_request(
+            "POST",
+            "incidents?on_conflict=id",
             payload={
-                "status": "OPEN",
-                "gates_json": {
-                    "hold": False,
-                    "call": False,
-                    "gr": False,
-                    "terima": False,
-                },
-                "closure_hash_sha256": None,
-                "token_cost_idr": 0,
+                "id": inc.incident_id,
+                "payment_run_id": run_id,
+                "cluster_json": inc_dump,
+                **base_inc_payload,
             },
             access_token=access_token,
-            prefer="return=minimal",
+            prefer="resolution=merge-duplicates,return=minimal",
         )
-        if 200 <= patch_status < 300:
+        if upsert_status == 400:
+            upsert_status, _ = _rest_request(
+                "POST",
+                "incidents?on_conflict=id",
+                payload={
+                    "id": inc.incident_id,
+                    "payment_run_id": run_id,
+                    **base_inc_payload,
+                },
+                access_token=access_token,
+                prefer="resolution=merge-duplicates,return=minimal",
+            )
+        if 200 <= upsert_status < 300:
             ok_any = True
+        else:
+            patch_status, _ = _rest_request(
+                "PATCH",
+                f"incidents?id=eq.{inc_q}",
+                payload=base_inc_payload,
+                access_token=access_token,
+                prefer="return=minimal",
+            )
+            if 200 <= patch_status < 300:
+                ok_any = True
 
         logged = _insert_audit_log_to_supabase(
             incident_id=inc.incident_id,
@@ -410,6 +597,37 @@ def persist_screening_to_supabase(
             access_token=access_token,
         )
         ok_any = ok_any or logged
+
+    # Simpan baris invoices ke public.invoices (scoped id agar tidak tabrakan PK lintas tenant)
+    if invoices:
+        inv_rows: List[Dict[str, Any]] = []
+        for inv in invoices:
+            inv_id = inv.invoice_id
+            db_id = inv_id if cid == "COMP-NLD-01" else f"{run_id}::{inv_id}"
+            inc_ref = flagged_inv_to_inc.get(inv_id)
+            ui_cat = "flag" if inc_ref else ("contract" if inv_id in contract_inv_ids else "ok")
+            inv_rows.append(
+                {
+                    "id": db_id,
+                    "payment_run_id": run_id,
+                    "invoice_number": inv_id,
+                    "amount": int(inv.amount),
+                    "bank_account_target": inv.bank_account,
+                    "status": "PENDING",
+                    "ui_category": ui_cat,
+                    "approved_by": inv.approver_id or "MGR-OPS-01",
+                    "incident_id": inc_ref,
+                }
+            )
+        inv_status, _ = _rest_request(
+            "POST",
+            "invoices?on_conflict=id",
+            payload=inv_rows,
+            access_token=access_token,
+            prefer="resolution=merge-duplicates,return=minimal",
+        )
+        if 200 <= inv_status < 300:
+            ok_any = True
 
     return ok_any
 

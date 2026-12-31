@@ -416,6 +416,36 @@ def evaluate_cluster_rules(
     )
 
 
+def _company_tag(company_id: str) -> str:
+    """Ambil tag singkat alfanumerik dari company_id untuk mencegah tabrakan PK antar tenant."""
+    cleaned = re.sub(r"[^A-Za-z0-9]+", "", str(company_id or "").upper())
+    if cleaned.startswith("COMP"):
+        cleaned = cleaned[4:]
+    return (cleaned[-8:] or "TENANT").upper()
+
+
+def scope_run_id(company_id: str, run_id: str) -> str:
+    """Pastikan payment_runs.id unik lintas perusahaan (demo COMP-NLD-01 tetap kompatibel)."""
+    clean_run = str(run_id or "").strip() or "PR-LIVE-UI"
+    cid = str(company_id or "COMP-NLD-01").strip() or "COMP-NLD-01"
+    if cid == "COMP-NLD-01":
+        return clean_run
+    tag = _company_tag(cid)
+    if tag in clean_run.upper():
+        return clean_run
+    return f"{clean_run}-{tag}"
+
+
+def build_incident_id(company_id: str, run_id: str, seq: int) -> str:
+    """Bangun ID klaster insiden unik per tenant & batch (demo COMP-NLD-01 tetap INC-2026-XX)."""
+    cid = str(company_id or "COMP-NLD-01").strip() or "COMP-NLD-01"
+    if cid == "COMP-NLD-01":
+        return f"INC-2026-{seq:02d}"
+    tag = _company_tag(cid)
+    run_hash = hashlib.sha1(f"{cid}:{run_id}".encode("utf-8")).hexdigest()[:4].upper()
+    return f"INC-{tag}-{run_hash}-{seq:02d}"
+
+
 def run_deterministic_screening(
     invoices: List[InvoiceRecord],
     run_id: str,
@@ -425,6 +455,7 @@ def run_deterministic_screening(
 ) -> Dict[str, Any]:
     """Jalankan klastering Union-Find dan 5 aturan kebijakan atas satu batch invoice."""
     pol = policy or PolicyConfig()
+    scoped_run_id = scope_run_id(pol.company_id, run_id)
     contracts_db = DEFAULT_CONTRACTS if contracts is None else contracts
 
     n = len(invoices)
@@ -508,7 +539,7 @@ def run_deterministic_screening(
             auto_clear_ids.extend(x.invoice_id for x in cluster)
             continue
 
-        inc_id = f"INC-2026-{inc_seq:02d}"
+        inc_id = build_incident_id(pol.company_id, scoped_run_id, inc_seq)
         inc_seq += 1
 
         shared_banks = list(dict.fromkeys(x.bank_account for x in cluster if x.bank_account))
@@ -562,7 +593,7 @@ def run_deterministic_screening(
         active_incidents.append(
             IncidentContext(
                 incident_id=inc_id,
-                run_id=run_id,
+                run_id=scoped_run_id,
                 invoices=cluster,
                 exposure_total=exposure_total,
                 gr_total=gr_total,
@@ -581,7 +612,7 @@ def run_deterministic_screening(
         )
 
     return {
-        "run_id": run_id,
+        "run_id": scoped_run_id,
         "invoices": invoices,
         "total_amount": sum(int(x.amount) for x in invoices),
         "auto_clear_ids": auto_clear_ids,

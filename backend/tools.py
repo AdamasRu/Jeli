@@ -10,13 +10,15 @@ lokal; nantinya dapat diganti ke SQLite/PostgreSQL tanpa mengubah signature tool
 
 from __future__ import annotations
 
+import contextvars
 import json
 import os
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 
 from backend.rules import (
     DEFAULT_CONTRACTS,
@@ -153,15 +155,34 @@ class JeliDataStore:
         )
 
 
-_STORE: Optional[JeliDataStore] = None
+_CURRENT_COMPANY_ID: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "jeli_current_company_id", default="COMP-NLD-01"
+)
+_STORES: Dict[str, JeliDataStore] = {}
 
 
-def get_store() -> JeliDataStore:
-    """Ambil singleton JeliDataStore."""
-    global _STORE
-    if _STORE is None:
-        _STORE = JeliDataStore()
-    return _STORE
+def get_store(company_id: Optional[str] = None) -> JeliDataStore:
+    """Ambil `JeliDataStore` yang terisolasi per `company_id` (tenant)."""
+    cid = (company_id or _CURRENT_COMPANY_ID.get() or "COMP-NLD-01").strip() or "COMP-NLD-01"
+    store = _STORES.get(cid)
+    if store is None:
+        store = JeliDataStore()
+        store.policy = PolicyConfig(company_id=cid)
+        if cid != "COMP-NLD-01":
+            store.contracts = []
+        _STORES[cid] = store
+    return store
+
+
+@contextmanager
+def use_company_store(company_id: Optional[str] = None) -> Iterator[JeliDataStore]:
+    """Jalankan blok kode pada konteks `JeliDataStore` milik tenant tertentu."""
+    cid = (company_id or "COMP-NLD-01").strip() or "COMP-NLD-01"
+    token = _CURRENT_COMPANY_ID.set(cid)
+    try:
+        yield get_store(cid)
+    finally:
+        _CURRENT_COMPANY_ID.reset(token)
 
 
 def _now_ts() -> str:

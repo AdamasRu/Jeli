@@ -16,6 +16,13 @@ ALTER TABLE public.contracts
   ADD COLUMN IF NOT EXISTS company_id text NOT NULL DEFAULT 'COMP-NLD-01'
   REFERENCES public.company_policies(company_id) ON DELETE CASCADE;
 
+-- Kolom JSON snapshot agar workspace non-demo dapat memuat ulang batch & klaster setelah refresh
+ALTER TABLE public.payment_runs
+  ADD COLUMN IF NOT EXISTS raw_invoices_json jsonb;
+
+ALTER TABLE public.incidents
+  ADD COLUMN IF NOT EXISTS cluster_json jsonb;
+
 UPDATE public.contracts
 SET company_id = 'COMP-NLD-01'
 WHERE company_id IS NULL;
@@ -123,6 +130,18 @@ SECURITY DEFINER
 SET search_path TO ''
 AS $function$
   SELECT p.company_id
+  FROM public.profiles p
+  WHERE p.id = (SELECT auth.uid());
+$function$;
+
+CREATE OR REPLACE FUNCTION private.current_user_role_code()
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT p.role_code
   FROM public.profiles p
   WHERE p.id = (SELECT auth.uid());
 $function$;
@@ -396,12 +415,24 @@ CREATE POLICY "Authenticated workspace can update payment runs"
 
 -- incidents (dibatasi melalui payment_runs.company_id)
 DROP POLICY IF EXISTS "Authenticated members can read incidents" ON public.incidents;
+DROP POLICY IF EXISTS "Authenticated workspace can insert incidents" ON public.incidents;
 DROP POLICY IF EXISTS "Authenticated workspace can update incidents" ON public.incidents;
 
 CREATE POLICY "Authenticated members can read incidents"
   ON public.incidents FOR SELECT
   TO authenticated
   USING (
+    EXISTS (
+      SELECT 1 FROM public.payment_runs pr
+      WHERE pr.id = incidents.payment_run_id
+        AND pr.company_id = private.current_user_company_id()
+    )
+  );
+
+CREATE POLICY "Authenticated workspace can insert incidents"
+  ON public.incidents FOR INSERT
+  TO authenticated
+  WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.payment_runs pr
       WHERE pr.id = incidents.payment_run_id
@@ -429,12 +460,24 @@ CREATE POLICY "Authenticated workspace can update incidents"
 
 -- invoices (dibatasi melalui payment_runs.company_id)
 DROP POLICY IF EXISTS "Authenticated members can read invoices" ON public.invoices;
+DROP POLICY IF EXISTS "Authenticated workspace can insert invoices" ON public.invoices;
 DROP POLICY IF EXISTS "Authenticated workspace can update invoices" ON public.invoices;
 
 CREATE POLICY "Authenticated members can read invoices"
   ON public.invoices FOR SELECT
   TO authenticated
   USING (
+    EXISTS (
+      SELECT 1 FROM public.payment_runs pr
+      WHERE pr.id = invoices.payment_run_id
+        AND pr.company_id = private.current_user_company_id()
+    )
+  );
+
+CREATE POLICY "Authenticated workspace can insert invoices"
+  ON public.invoices FOR INSERT
+  TO authenticated
+  WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.payment_runs pr
       WHERE pr.id = invoices.payment_run_id

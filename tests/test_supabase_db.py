@@ -24,6 +24,7 @@ from backend.supabase_db import (
     is_supabase_configured,
     persist_close_to_supabase,
     persist_investigation_to_supabase,
+    persist_screening_to_supabase,
     sync_policy_and_contracts_from_supabase,
 )
 from backend.tools import JeliDataStore
@@ -218,6 +219,40 @@ class TestSupabaseDbConnector(unittest.TestCase):
         self.assertIn("/rest/v1/incidents", hit_urls)
         self.assertIn("/rest/v1/agent_traces", hit_urls)
         self.assertIn("/rest/v1/actions_audit_log", hit_urls)
+
+    def test_persist_screening_upserts_payment_run_and_incidents(self) -> None:
+        store = JeliDataStore()
+        from pathlib import Path
+
+        csv_path = Path(__file__).resolve().parent.parent / "kasus-uji-komprehensif.csv"
+        result = store.seed_from_csv(csv_path, run_id="PR-MULTI-TENANT-01")
+        calls: list[tuple[str, str]] = []
+
+        def _fake_urlopen(req, timeout=4.5):
+            calls.append((req.get_method(), req.full_url))
+            return _FakeHttpResponse(201, [])
+
+        with patch.dict(
+            os.environ,
+            {
+                "SUPABASE_URL": "https://example.supabase.co",
+                "SUPABASE_KEY": "sb_publishable_test",
+                "JELI_DISABLE_SUPABASE": "",
+            },
+            clear=False,
+        ), patch("urllib.request.urlopen", side_effect=_fake_urlopen):
+            ok = persist_screening_to_supabase(
+                result,
+                access_token="eyJhbGciOi.eyJzdWIiOi.sig",
+                actor_role="AP_STAFF",
+                company_id="COMP-NEW-9999",
+            )
+
+        self.assertTrue(ok)
+        self.assertTrue(any(m == "POST" and "payment_runs?on_conflict=id" in u for m, u in calls))
+        inc_upserts = [u for m, u in calls if m == "POST" and "incidents?on_conflict=id" in u]
+        self.assertEqual(len(inc_upserts), len(result["incidents"]))
+        self.assertGreaterEqual(len(inc_upserts), 2)
 
 
 if __name__ == "__main__":

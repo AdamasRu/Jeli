@@ -72,6 +72,7 @@ from backend.schemas import (
     SharedPhoneLink,
 )
 from backend.supabase_db import (
+    SupabaseAuthError,
     extract_bearer_token,
     get_supabase_credentials,
     get_supabase_status,
@@ -80,8 +81,9 @@ from backend.supabase_db import (
     persist_investigation_to_supabase,
     persist_screening_to_supabase,
     sync_policy_and_contracts_from_supabase,
+    verify_user_permission,
 )
-from backend.tools import get_store
+from backend.tools import get_store, use_company_store
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CSV_PATH = ROOT_DIR / "kasus-uji-live.csv"
@@ -92,9 +94,10 @@ MAX_CSV_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if is_supabase_configured():
+    _, _, service_key = get_supabase_credentials()
+    if is_supabase_configured() and service_key:
         try:
-            sync_policy_and_contracts_from_supabase(get_store())
+            sync_policy_and_contracts_from_supabase(get_store("COMP-NLD-01"))
         except Exception:
             pass
     yield
@@ -102,7 +105,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Jeli AI Backend API",
-    version="0.3.0",
+    version="0.4.0",
     description=(
         "API backend multi-agent AI Jeli: Investigator (Rifqi), Challenger (Adrian), "
         "Resolver (Rifqi), dan Verifier (Adrian) dengan orchestrator deterministik & integrasi Supabase."
@@ -110,9 +113,22 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
+def _resolve_cors_origins() -> List[str]:
+    raw = os.getenv("CORS_ALLOW_ORIGINS", "").strip()
+    if raw:
+        return [o.strip() for o in raw.split(",") if o.strip()]
+    return [
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_resolve_cors_origins(),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -358,37 +374,75 @@ def supabase_status(
     return get_supabase_status(access_token=token, probe=probe)
 
 
+def _enforce_auth_and_resolve_company(
+    authorization: Optional[str],
+    requested_company_id: Optional[str],
+    required_perm: Optional[str] = None,
+) -> tuple[Optional[str], str, Optional[Dict[str, Any]]]:
+    """Verifikasi JWT & RBAC di server lalu kembalikan `(token, company_id, auth_info)`."""
+    token = extract_bearer_token(authorization)
+    try:
+        auth_info = verify_user_permission(
+            access_token=token,
+            required_perm=required_perm,
+            expected_company_id=requested_company_id,
+        )
+    except SupabaseAuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+    resolved_cid = (
+        (auth_info or {}).get("company_id")
+        or (requested_company_id or "").strip()
+        or "COMP-NLD-01"
+    )
+    return token, resolved_cid, auth_info
+
+
 @app.post("/api/supabase/sync")
 def supabase_sync(
     company_id: str = Query(default="COMP-NLD-01"),
     authorization: Optional[str] = Header(default=None),
 ) -> Dict[str, Any]:
-    token = extract_bearer_token(authorization)
-    return sync_policy_and_contracts_from_supabase(
-        get_store(),
-        company_id=company_id,
-        access_token=token,
+    token, resolved_cid, _ = _enforce_auth_and_resolve_company(
+        authorization=authorization,
+        requested_company_id=company_id,
+        required_perm=None,
     )
+    with use_company_store(resolved_cid) as store:
+        return sync_policy_and_contracts_from_supabase(
+            store,
+            company_id=resolved_cid,
+            access_token=token,
+        )
 
 
 @app.get("/api/incidents")
-def list_incidents() -> Dict[str, Any]:
-    store = get_store()
-    return {
-        "count": len(store.incidents),
-        "incidents": [
-            {
-                "incident_id": inc.incident_id,
-                "run_id": inc.run_id,
-                "invoice_count": len(inc.invoices),
-                "exposure_total": inc.exposure_total,
-                "shortfall_total": inc.shortfall_total,
-                "failed_count": inc.failed_count,
-                "contract_verified": inc.contract_verified,
-            }
-            for inc in store.incidents.values()
-        ],
-    }
+def list_incidents(
+    company_id: str = Query(default="COMP-NLD-01"),
+    authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    _, resolved_cid, _ = _enforce_auth_and_resolve_company(
+        authorization=authorization,
+        requested_company_id=company_id,
+        required_perm=None,
+    )
+    with use_company_store(resolved_cid) as store:
+        return {
+            "company_id": resolved_cid,
+            "count": len(store.incidents),
+            "incidents": [
+                {
+                    "incident_id": inc.incident_id,
+                    "run_id": inc.run_id,
+                    "invoice_count": len(inc.invoices),
+                    "exposure_total": inc.exposure_total,
+                    "shortfall_total": inc.shortfall_total,
+                    "failed_count": inc.failed_count,
+                    "contract_verified": inc.contract_verified,
+                }
+                for inc in store.incidents.values()
+            ],
+        }
 
 
 def _serialize_cleared_cluster(cl: Dict[str, Any]) -> Dict[str, Any]:
@@ -441,20 +495,31 @@ def screen_batch(
     body: ScreenBatchRequest,
     authorization: Optional[str] = Header(default=None),
 ) -> Dict[str, Any]:
-    store = get_store()
-    result = store.screen_invoices(
-        invoices=body.invoices,
-        run_id=body.run_id,
-        policy=body.policy,
-        contracts=body.contracts,
-        external_email=body.external_email,
+    req_cid = body.policy.company_id if body.policy else None
+    token, resolved_cid, auth_info = _enforce_auth_and_resolve_company(
+        authorization=authorization,
+        requested_company_id=req_cid,
+        required_perm="upload",
     )
+    eff_policy = (
+        body.policy.model_copy(update={"company_id": resolved_cid})
+        if body.policy is not None
+        else PolicyConfig(company_id=resolved_cid)
+    )
+    with use_company_store(resolved_cid) as store:
+        result = store.screen_invoices(
+            invoices=body.invoices,
+            run_id=body.run_id,
+            policy=eff_policy,
+            contracts=body.contracts,
+            external_email=body.external_email,
+        )
     sb_synced = persist_screening_to_supabase(
         result,
-        access_token=extract_bearer_token(authorization),
-        actor_user_id=body.actor_user_id,
-        actor_role=body.actor_role,
-        company_id=(body.policy.company_id if body.policy else None),
+        access_token=token,
+        actor_user_id=(auth_info or {}).get("user_id") or body.actor_user_id,
+        actor_role=(auth_info or {}).get("role_code") or body.actor_role,
+        company_id=resolved_cid,
     )
     return _format_screening_response(result, supabase_synced=sb_synced)
 
@@ -552,24 +617,36 @@ async def upload_batch_csv(
             prompt_injection_detected=detect_injection_pattern(cleaned_mail),
         )
 
-    clean_run_id = (run_id or "").strip() or "PR-LIVE-UI"
-    store = get_store()
-    result = store.screen_invoices(
-        invoices=invoices,
-        run_id=clean_run_id,
-        policy=parsed_policy,
-        contracts=parsed_contracts,
-        external_email=external_email,
-        actor=actor_role or "RULE_ENGINE",
-        action="UPLOAD_BATCH_CSV",
-        source_label=filename,
+    req_cid = parsed_policy.company_id if parsed_policy else None
+    token, resolved_cid, auth_info = _enforce_auth_and_resolve_company(
+        authorization=authorization,
+        requested_company_id=req_cid,
+        required_perm="upload",
     )
+    eff_policy = (
+        parsed_policy.model_copy(update={"company_id": resolved_cid})
+        if parsed_policy is not None
+        else PolicyConfig(company_id=resolved_cid)
+    )
+
+    clean_run_id = (run_id or "").strip() or "PR-LIVE-UI"
+    with use_company_store(resolved_cid) as store:
+        result = store.screen_invoices(
+            invoices=invoices,
+            run_id=clean_run_id,
+            policy=eff_policy,
+            contracts=parsed_contracts,
+            external_email=external_email,
+            actor=(auth_info or {}).get("role_code") or actor_role or "RULE_ENGINE",
+            action="UPLOAD_BATCH_CSV",
+            source_label=filename,
+        )
     sb_synced = persist_screening_to_supabase(
         result,
-        access_token=extract_bearer_token(authorization),
-        actor_user_id=actor_user_id,
-        actor_role=actor_role,
-        company_id=(parsed_policy.company_id if parsed_policy else None),
+        access_token=token,
+        actor_user_id=(auth_info or {}).get("user_id") or actor_user_id,
+        actor_role=(auth_info or {}).get("role_code") or actor_role,
+        company_id=resolved_cid,
     )
     return _format_screening_response(
         result,
@@ -585,21 +662,33 @@ def investigate_incident(
     authorization: Optional[str] = Header(default=None),
 ) -> InvestigateResponse:
     req = body or InvestigateRequest()
-    inc = _resolve_incident(
-        incident_id,
-        run_id=req.run_id,
-        invoices=req.invoices,
-        email_evidence=req.email_evidence,
-        policy=req.policy,
-        contracts=req.contracts,
+    req_cid = req.policy.company_id if req.policy else None
+    token, resolved_cid, auth_info = _enforce_auth_and_resolve_company(
+        authorization=authorization,
+        requested_company_id=req_cid,
+        required_perm="investigate",
     )
-    resp = run_investigation_pipeline(inc)
+    eff_policy = (
+        req.policy.model_copy(update={"company_id": resolved_cid})
+        if req.policy is not None
+        else None
+    )
+    with use_company_store(resolved_cid):
+        inc = _resolve_incident(
+            incident_id,
+            run_id=req.run_id,
+            invoices=req.invoices,
+            email_evidence=req.email_evidence,
+            policy=eff_policy,
+            contracts=req.contracts,
+        )
+        resp = run_investigation_pipeline(inc)
     persist_investigation_to_supabase(
         incident=inc,
         inv_resp=resp,
-        access_token=extract_bearer_token(authorization),
-        actor_user_id=req.actor_user_id,
-        actor_role=req.actor_role,
+        access_token=token,
+        actor_user_id=(auth_info or {}).get("user_id") or req.actor_user_id,
+        actor_role=(auth_info or {}).get("role_code") or req.actor_role,
     )
     return resp
 
@@ -608,22 +697,35 @@ def investigate_incident(
 def challenge_incident(
     incident_id: str,
     body: Optional[ChallengeRequest] = None,
+    authorization: Optional[str] = Header(default=None),
 ) -> ChallengerOutput:
     req = body or ChallengeRequest()
-    inc = _resolve_incident(
-        incident_id,
-        run_id=req.run_id,
-        invoices=req.invoices,
-        email_evidence=req.email_evidence,
-        policy=req.policy,
-        contracts=req.contracts,
+    req_cid = req.policy.company_id if req.policy else None
+    _, resolved_cid, _ = _enforce_auth_and_resolve_company(
+        authorization=authorization,
+        requested_company_id=req_cid,
+        required_perm="investigate",
     )
-    inv_out = _make_stub_investigator(
-        inc,
-        summary_override=req.investigator_summary,
-        prompt_injection_detected=req.prompt_injection_detected,
+    eff_policy = (
+        req.policy.model_copy(update={"company_id": resolved_cid})
+        if req.policy is not None
+        else None
     )
-    return run_challenger(ChallengerInput(incident=inc, investigator_output=inv_out))
+    with use_company_store(resolved_cid):
+        inc = _resolve_incident(
+            incident_id,
+            run_id=req.run_id,
+            invoices=req.invoices,
+            email_evidence=req.email_evidence,
+            policy=eff_policy,
+            contracts=req.contracts,
+        )
+        inv_out = _make_stub_investigator(
+            inc,
+            summary_override=req.investigator_summary,
+            prompt_injection_detected=req.prompt_injection_detected,
+        )
+        return run_challenger(ChallengerInput(incident=inc, investigator_output=inv_out))
 
 
 @app.post("/api/incidents/{incident_id}/close", response_model=CloseCaseResponse)
@@ -632,36 +734,51 @@ def close_incident(
     body: CloseWithContextRequest,
     authorization: Optional[str] = Header(default=None),
 ) -> CloseCaseResponse:
-    inc = _resolve_incident(
-        incident_id,
-        run_id=body.run_id,
-        invoices=req_invoices if (req_invoices := body.invoices) is not None else None,
-        email_evidence=body.email_evidence,
-        policy=body.policy,
-        contracts=body.contracts,
+    req_cid = body.policy.company_id if body.policy else None
+    token, resolved_cid, auth_info = _enforce_auth_and_resolve_company(
+        authorization=authorization,
+        requested_company_id=req_cid,
+        required_perm="close",
     )
-    resp = run_close_pipeline(
-        incident=inc,
-        gates=body.gates,
-        closed_by_name=body.closed_by_name,
-        closed_by_role=body.closed_by_role,
+    eff_policy = (
+        body.policy.model_copy(update={"company_id": resolved_cid})
+        if body.policy is not None
+        else None
     )
+    with use_company_store(resolved_cid):
+        inc = _resolve_incident(
+            incident_id,
+            run_id=body.run_id,
+            invoices=req_invoices if (req_invoices := body.invoices) is not None else None,
+            email_evidence=body.email_evidence,
+            policy=eff_policy,
+            contracts=body.contracts,
+        )
+        resp = run_close_pipeline(
+            incident=inc,
+            gates=body.gates,
+            closed_by_name=body.closed_by_name,
+            closed_by_role=body.closed_by_role,
+        )
     persist_close_to_supabase(
         incident=inc,
         close_resp=resp,
         gates=body.gates,
-        access_token=extract_bearer_token(authorization),
-        actor_user_id=body.actor_user_id,
-        actor_role=body.closed_by_role,
+        access_token=token,
+        actor_user_id=(auth_info or {}).get("user_id") or body.actor_user_id,
+        actor_role=(auth_info or {}).get("role_code") or body.closed_by_role,
     )
     return resp
 
 
 @app.get("/")
 def serve_index() -> FileResponse:
+    landing = ROOT_DIR / "index.html"
+    if landing.exists():
+        return FileResponse(landing)
     target = ROOT_DIR / "Jeli.html"
     if not target.exists():
-        raise HTTPException(status_code=404, detail="Jeli.html tidak ditemukan.")
+        raise HTTPException(status_code=404, detail="index.html maupun Jeli.html tidak ditemukan.")
     return FileResponse(target)
 
 

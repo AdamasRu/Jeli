@@ -492,22 +492,6 @@
     const ripples = [];
     let sphereAngle = 0;
 
-    document.querySelectorAll('.ag-chip').forEach((btn) => {
-      const idx = +btn.dataset.ag;
-      btn.addEventListener('mouseenter', () => {
-        focusAgent = idx;
-        btn.classList.add('active');
-        pulses.push({ from: idx, progress: 0, speed: 0.024, color: agents[idx].color });
-      });
-      btn.addEventListener('mouseleave', () => {
-        focusAgent = -1;
-        btn.classList.remove('active');
-      });
-      btn.addEventListener('click', () => {
-        pulses.push({ from: idx, progress: 0, speed: 0.024, color: agents[idx].color });
-      });
-    });
-
     function getCubeAngles() {
       return {
         rotX: 0.36 + Math.sin(t * 0.0021) * 0.24 + mouse.y * 0.55,
